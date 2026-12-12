@@ -460,6 +460,11 @@ def ui_test_source(index: float) -> str:
     except Exception as e:
         return f"❌ {s['label']}: {e}"
 
+# ---------- ZeroGPU ----------
+@spaces.GPU
+def gpu_check():
+    return "✅ ZeroGPU активен"
+
 # ---------- GRADIO BLOCKS ----------
 with gr.Blocks(title="Admin") as demo:
     with gr.Tabs():
@@ -477,6 +482,9 @@ with gr.Blocks(title="Admin") as demo:
                     test_idx = gr.Number(label="Номер донора для теста", value=1)
                     test_btn = gr.Button("🔍 Тест донора")
                 test_msg = gr.Textbox(label="Результат теста", interactive=False)
+                gpu_check_btn = gr.Button("🧪 ZeroGPU", visible=False)
+                gpu_check_msg = gr.Textbox(visible=False)
+                gpu_check_btn.click(gpu_check, inputs=None, outputs=gpu_check_msg)
 
             with gr.Column():
                 gr.Markdown("### 2. Нарезать ключи")
