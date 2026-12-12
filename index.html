@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" />
+  <meta name="description" content="AI Keys Gateway — Enterprise-прокси к ведущим AI-моделям. Единый API-ключ, прозрачная статистика, мгновенная проверка баланса." />
+  <title>AI Keys Gateway — Enterprise AI Proxy</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090B10;
+      --violet: #7C3AED;
+      --cyan: #06B6D4;
+    }
+    html { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: var(--bg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #E5E7EB;
+      overflow-x: hidden;
+    }
+    .font-mono-g { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* ---------- Анимированные свечения фона ---------- */
+    .blob {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(110px);
+      pointer-events: none;
+      z-index: 0;
+      will-change: transform;
+    }
+    .blob-violet {
+      width: 620px; height: 620px;
+      background: radial-gradient(circle, rgba(124,58,237,.38) 0%, rgba(124,58,237,0) 70%);
+      top: -220px; left: -160px;
+      animation: drift-a 22s ease-in-out infinite alternate;
+    }
+    .blob-cyan {
+      width: 560px; height: 560px;
+      background: radial-gradient(circle, rgba(6,182,212,.30) 0%, rgba(6,182,212,0) 70%);
+      bottom: -200px; right: -160px;
+      animation: drift-b 26s ease-in-out infinite alternate;
+    }
+    .blob-center {
+      width: 700px; height: 420px;
+      background: radial-gradient(ellipse, rgba(124,58,237,.14) 0%, rgba(6,182,212,.10) 45%, transparent 75%);
+      top: 32%; left: 50%;
+      transform: translate(-50%, -50%);
+      animation: pulse-soft 14s ease-in-out infinite alternate;
+    }
+    @keyframes drift-a {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(160px, 120px) scale(1.15); }
+      100% { transform: translate(60px, 220px) scale(.95); }
+    }
+    @keyframes drift-b {
+      0%   { transform: translate(0, 0) scale(1); }
+      50%  { transform: translate(-180px, -110px) scale(1.12); }
+      100% { transform: translate(-70px, -220px) scale(.92); }
+    }
+    @keyframes pulse-soft {
+      from { opacity: .55; } to { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .blob { animation: none; }
+    }
+
+    /* ---------- Стеклянные карточки ---------- */
+    .glass {
+      background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,.09);
+      border-radius: 1.25rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .glass-glow {
+      position: relative;
+    }
+    .glass-glow::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(135deg, rgba(124,58,237,.55), rgba(6,182,212,.45), rgba(255,255,255,.06));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* ---------- Переливающийся градиент заголовка ---------- */
+    .gradient-title {
+      background: linear-gradient(90deg, #A78BFA 0%, #7C3AED 22%, #06B6D4 50%, #7C3AED 78%, #A78BFA 100%);
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 7s linear infinite;
+    }
+    @keyframes shimmer {
+      to { background-position: 220% center; }
+    }
+
+    /* ---------- Кнопки: свечение + подъём ---------- */
+    .btn {
+      position: relative;
+      transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, background-color .25s ease, border-color .25s ease;
+      will-change: transform;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: linear-gradient(135deg, #7C3AED, #6D28D9 55%, #0891B2);
+      box-shadow: 0 4px 18px rgba(124,58,237,.35);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 8px 34px rgba(124,58,237,.65), 0 0 24px rgba(6,182,212,.35);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+    }
+    .btn-ghost:hover {
+      border-color: rgba(124,58,237,.6);
+      box-shadow: 0 0 22px rgba(124,58,237,.35);
+    }
+
+    /* ---------- Чипсы моделей ---------- */
+    .chip {
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(255,255,255,.1);
+      backdrop-filter: blur(10px);
+      transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .25s, box-shadow .25s;
+    }
+    .chip:hover {
+      transform: translateY(-3px);
+      border-color: rgba(6,182,212,.55);
+      box-shadow: 0 6px 24px rgba(6,182,212,.25);
+    }
+    .chip .dot { box-shadow: 0 0 10px currentColor; }
+
+    /* ---------- Прогресс-бар ---------- */
+    .progress-track {
+      background: rgba(255,255,255,.07);
+      border-radius: 9999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width .9s cubic-bezier(.22,1,.36,1), background .3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .progress-fill.ok { background: linear-gradient(90deg, #10B981, #34D399); box-shadow: 0 0 16px rgba(16,185,129,.55); }
+    .progress-fill.low { background: linear-gradient(90deg, #EF4444, #F87171); box-shadow: 0 0 16px rgba(239,68,68,.55); }
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+      transform: translateX(-100%);
+      animation: sweep 2.2s ease-in-out infinite;
+    }
+    @keyframes sweep { to { transform: translateX(100%); } }
+
+    /* ---------- Поля ввода ---------- */
+    .input {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.12);
+      transition: border-color .25s, box-shadow .25s;
+    }
+    .input:focus {
+      outline: none;
+      border-color: rgba(124,58,237,.7);
+      box-shadow: 0 0 0 3px rgba(124,58,237,.18), 0 0 20px rgba(124,58,237,.2);
+    }
+
+    /* ---------- Таблица ---------- */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { border-collapse: separate; border-spacing: 0; width: 100%; }
+    thead th {
+      font-size: .72rem; letter-spacing: .08em; text-transform: uppercase;
+      color: #9CA3AF; font-weight: 600;
+      padding: .7rem .9rem;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: .7rem .9rem;
+      border-bottom: 1px solid rgba(255,255,255,.05);
+      white-space: nowrap;
+      font-size: .86rem;
+    }
+    tbody tr { transition: background .2s; }
+    tbody tr:hover { background: rgba(124,58,237,.07); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ---------- Статусы ---------- */
+    .status-pill {
+      display: inline-flex; align-items: center; gap: .35rem;
+      font-size: .72rem; font-weight: 600;
+      padding: .18rem .6rem; border-radius: 9999px;
+    }
+    .status-ok  { color: #6EE7B7; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3); }
+    .status-err { color: #FCA5A5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); }
+
+    /* ---------- Появление секций ---------- */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity .8s cubic-bezier(.22,1,.36,1), transform .8s cubic-bezier(.22,1,.36,1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ---------- Тост ---------- */
+    #toast {
+      position: fixed;
+      left: 50%; bottom: 1.6rem;
+      transform: translate(-50%, 140%);
+      transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .45s;
+      opacity: 0;
+      z-index: 60;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* ---------- Скроллбар ---------- */
+    ::-webkit-scrollbar { width: 9px; height: 9px; }
+    ::-webkit-scrollbar-track { background: #090B10; }
+    ::-webkit-scrollbar-thumb { background: rgba(124,58,237,.4); border-radius: 8px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(124,58,237,.65); }
+
+    /* ---------- Спиннер ---------- */
+    .spinner {
+      width: 1.1rem; height: 1.1rem;
+      border: 2px solid rgba(255,255,255,.3);
+      border-top-color: #fff;
+      border-radius: 9999px;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .fade-in { animation: fadeIn .5s ease both; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  </style>
+</head>
+<body class="relative min-h-screen antialiased selection:bg-violet-500/40">
+
+  <!-- Фоновые свечения -->
+  <div class="blob blob-violet" aria-hidden="true"></div>
+  <div class="blob blob-cyan" aria-hidden="true"></div>
+  <div class="blob blob-center" aria-hidden="true"></div>
+
+  <!-- Навигация -->
+  <header class="sticky top-0 z-50 border-b border-white/5 bg-[#090B10]/70 backdrop-blur-xl">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 text-lg shadow-lg shadow-violet-600/30">🔐</span>
+        <span class="text-[15px] font-bold tracking-tight text-white">AI Keys <span class="text-violet-400">Gateway</span></span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="#dashboard" class="btn btn-ghost hidden rounded-xl px-4 py-2 text-sm font-medium text-gray-300 sm:block">Личный кабинет</a>
+        <a href="#dashboard" class="btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white">Проверить баланс</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top" class="relative z-10">
+
+    <!-- HERO -->
+    <section class="mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24">
+      <div class="reveal">
+        <span class="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-300">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]"></span>
+          Enterprise AI Proxy · 99.9% Uptime
+        </span>
+      </div>
+
+      <h1 class="reveal gradient-title mx-auto mt-7 max-w-4xl text-5xl font-extrabold leading-[1.08] tracking-tight sm:text-6xl md:text-7xl">
+        AI Keys Gateway
+      </h1>
+
+      <p class="reveal mx-auto mt-6 max-w-2xl text-base leading-relaxed text-gray-400 sm:text-lg">
+        Единая точка входа к ведущим AI-моделям через Enterprise-прокси.
+        Один API-ключ — полный доступ к Claude, Gemini, GPT-4o и DeepSeek.
+        Прозрачная статистика, мгновенная проверка баланса, OpenAI-совместимый формат.
+      </p>
+
+      <div class="reveal mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <a id="vk-link" href="https://vk.com/" target="_blank" rel="noopener"
+           class="btn btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-[15px] font-semibold text-white sm:w-auto">
+          Получить доступ
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12l-7.5 7.5M21 12H3"/></svg>
+        </a>
+        <a href="#dashboard"
+           class="btn btn-ghost flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-[15px] font-semibold text-gray-200 sm:w-auto">
+          Проверить баланс
+        </a>
+      </div>
+
+      <!-- Модели -->
+      <div class="reveal mt-14">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Доступные модели</p>
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
+            <span class="dot h-2 w-2 rounded-full text-orange-400" style="background:#FB923C"></span>Claude
+          </span>
+          <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
+            <span class="dot h-2 w-2 rounded-full text-sky-400" style="background:#38BDF8"></span>Gemini
+          </span>
+          <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
+            <span class="dot h-2 w-2 rounded-full text-emerald-400" style="background:#34D399"></span>GPT-4o
+          </span>
+          <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
+            <span class="dot h-2 w-2 rounded-full text-violet-400" style="background:#A78BFA"></span>DeepSeek
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЛИЧНЫЙ КАБИНЕТ -->
+    <section id="dashboard" class="mx-auto max-w-5xl scroll-mt-20 px-4 pb-24 sm:px-6">
+      <div class="glass glass-glow reveal p-5 sm:p-8">
+
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white sm:text-2xl">Личный кабинет</h2>
+            <p class="mt-1 text-sm text-gray-400">Введите ваш API-ключ, чтобы проверить баланс и историю запросов</p>
+          </div>
+          <span class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-gray-400 sm:mt-0">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75M3.75 21.75h16.5a1.5 1.5 0 001.5-1.5v-9a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v9a1.5 1.5 0 001.5 1.5z"/></svg>
+            Данные не сохраняются на сервере
+          </span>
+        </div>
+
+        <!-- Ввод ключа -->
+        <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+            </span>
+            <input id="key-input" type="text" spellcheck="false" autocomplete="off"
+                   placeholder="sk-aikeys-..."
+                   class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-gray-600" />
+          </div>
+          <button id="check-btn" type="button"
+                  class="btn btn-primary flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-white sm:min-w-[150px]">
+            <svg id="check-icon" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+            <span id="check-label">Проверить</span>
+          </button>
+        </div>
+
+        <!-- Копирование -->
+        <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+          <button id="copy-url-btn" type="button"
+                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:flex-1">
+            <svg class="h-4 w-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
+            Копировать URL
+          </button>
+          <button id="copy-key-btn" type="button"
+                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:flex-1">
+            <svg class="h-4 w-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg>
+            Копировать Ключ
+          </button>
+        </div>
+
+        <!-- Сообщение об ошибке / статусе -->
+        <div id="message" class="mt-4 hidden rounded-xl border px-4 py-3 text-sm"></div>
+
+        <!-- Результат -->
+        <div id="result" class="mt-7 hidden">
+
+          <!-- Статистика -->
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div class="rounded-2xl border border-white/8 bg-white/[.035] p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Остаток</p>
+              <p id="stat-remaining" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+            </div>
+            <div class="rounded-2xl border border-white/8 bg-white/[.035] p-4">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Использовано</p>
+              <p id="stat-used" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+            </div>
+            <div class="col-span-2 rounded-2xl border border-white/8 bg-white/[.035] p-4 sm:col-span-1">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Лимит</p>
+              <p id="stat-limit" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+            </div>
+          </div>
+
+          <!-- Прогресс-бар -->
+          <div class="mt-5">
+            <div class="mb-2 flex items-center justify-between text-xs">
+              <span class="text-gray-400">Остаток токенов</span>
+              <span id="progress-label" class="font-mono-g font-semibold text-gray-200">—</span>
+            </div>
+            <div class="progress-track h-3.5">
+              <div id="progress-fill" class="progress-fill ok" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Модели ключа -->
+          <div id="key-models" class="mt-5 hidden">
+            <p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Доступно на ключе</p>
+            <div id="key-models-list" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- История -->
+          <div class="mt-7">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Последние запросы</h3>
+              <span class="text-[11px] text-gray-500">до 15 записей</span>
+            </div>
+            <div class="table-wrap rounded-xl border border-white/8">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Модель</th>
+                    <th class="text-right">Вход</th>
+                    <th class="text-right">Выход</th>
+                    <th class="text-right">Всего</th>
+                    <th>Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+            <p id="history-empty" class="hidden py-6 text-center text-sm text-gray-500">Запросов пока не было</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Футер -->
+    <footer class="relative z-10 border-t border-white/5 py-8">
+      <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-sm text-gray-500 sm:flex-row sm:px-6">
+        <p>© <span id="year"></span> AI Keys Gateway</p>
+        <p class="font-mono-g text-xs text-gray-600">Enterprise AI Proxy</p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Тост -->
+  <div id="toast" class="glass flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white">
+    <svg class="h-4 w-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+    <span id="toast-text">Скопировано</span>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* ====== КОНФИГУРАЦИЯ ====== */
+    const API_BASE = 'https://radis-76-my-api-gateway.hf.space';
+    const CHECK_URL = API_BASE + '/api/check';
+    const API_URL_FOR_CLIENT = API_BASE + '/v1'; // базовый URL для OpenAI-совместимых клиентов
+    const VK_URL = 'https://vk.com/'; // ← замените на ссылку вашего ВК-сообщества
+
+    /* ====== DOM ====== */
+    const $ = (id) => document.getElementById(id);
+    const keyInput = $('key-input');
+    const checkBtn = $('check-btn');
+    const checkLabel = $('check-label');
+    const checkIcon = $('check-icon');
+    const messageBox = $('message');
+    const resultBox = $('result');
+    const historyBody = $('history-body');
+    const historyEmpty = $('history-empty');
+
+    $('year').textContent = new Date().getFullYear();
+    $('vk-link').href = VK_URL;
+
+    /* ====== Утилиты ====== */
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const fmt = (n) => (typeof n === 'number' && isFinite(n)) ? n.toLocaleString('ru-RU') : '—';
+
+    function pick(obj, keys) {
+      if (!obj || typeof obj !== 'object') return undefined;
+      for (const k of keys) {
+        if (obj[k] !== undefined && obj[k] !== null) return obj[k];
+      }
+      return undefined;
+    }
+    const toNum = (v) => {
+      if (typeof v === 'number') return v;
+      if (typeof v === 'string') { const n = parseFloat(v.replace(/[\s,]/g, '')); return isNaN(n) ? undefined : n; }
+      return undefined;
+    };
+
+    function showToast(text) {
+      const t = $('toast');
+      $('toast-text').textContent = text;
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    async function copyText(text, okMsg) {
+      if (!text) { showToast('Нечего копировать'); return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(okMsg); }
+        catch { showToast('Не удалось скопировать'); }
+        ta.remove();
+      }
+    }
+
+    function showMessage(kind, text) {
+      messageBox.className = 'mt-4 rounded-xl border px-4 py-3 text-sm fade-in ' +
+        (kind === 'error'
+          ? 'border-red-500/30 bg-red-500/10 text-red-300'
+          : 'border-amber-500/30 bg-amber-500/10 text-amber-300');
+      messageBox.textContent = text;
+      messageBox.classList.remove('hidden');
+    }
+    function hideMessage() { messageBox.classList.add('hidden'); }
+
+    function setLoading(on) {
+      checkBtn.disabled = on;
+      checkBtn.classList.toggle('opacity-70', on);
+      if (on) {
+        checkIcon.outerHTML = '<span id="check-icon" class="spinner"></span>';
+        checkLabel.textContent = 'Проверяем...';
+      } else {
+        const sp = $('check-icon');
+        if (sp && sp.tagName === 'SPAN') {
+          sp.outerHTML = '<svg id="check-icon" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>';
+        }
+        checkLabel.textContent = 'Проверить';
+      }
+    }
+
+    /* ====== Гибкий парсер ответа бэкенда ====== */
+    function normalize(data) {
+      const d = (data && typeof data === 'object' && (data.data || data.result) && !data.history && !data.models)
+        ? (data.data || data.result) : data;
+      if (!d || typeof d !== 'object') return null;
+
+      const valid = pick(d, ['valid', 'is_valid', 'ok', 'active', 'exists']);
+      if (valid === false) return { invalid: true };
+
+      const limit = toNum(pick(d, ['limit', 'total', 'quota', 'token_limit', 'limit_tokens', 'total_tokens', 'max_tokens']));
+      let remaining = toNum(pick(d, ['remaining', 'balance', 'left', 'remaining_tokens', 'tokens_left', 'available', 'tokens_remaining']));
+      let used = toNum(pick(d, ['used', 'spent', 'usage', 'used_tokens', 'tokens_used', 'consumed']));
+
+      if (remaining === undefined && limit !== undefined && used !== undefined) remaining = limit - used;
+      if (used === undefined && limit !== undefined && remaining !== undefined) used = limit - remaining;
+
+      const modelsRaw = pick(d, ['models', 'allowed_models', 'available_models', 'model_list']);
+      const models = Array.isArray(modelsRaw)
+        ? modelsRaw.map((m) => typeof m === 'string' ? m : String(pick(m, ['name', 'id', 'model']) || '')).filter(Boolean)
+        : [];
+
+      const histRaw = pick(d, ['history', 'requests', 'usage', 'logs', 'recent_requests', 'last_requests', 'transactions']);
+      const history = (Array.isArray(histRaw) ? histRaw : []).slice(0, 15).map((r) => {
+        if (!r || typeof r !== 'object') return null;
+        let date = pick(r, ['date', 'timestamp', 'created_at', 'time', 'datetime', 'created', 'at']);
+        if (typeof date === 'number') {
+          const ms = date > 1e12 ? date : date * 1000;
+          date = new Date(ms);
+        } else if (typeof date === 'string') {
+          const p = new Date(date);
+          date = isNaN(p.getTime()) ? date : p;
+        }
+        const inp = toNum(pick(r, ['input', 'prompt_tokens', 'input_tokens', 'prompt', 'in_tokens']));
+        const out = toNum(pick(r, ['output', 'completion_tokens', 'output_tokens', 'completion', 'out_tokens']));
+        let total = toNum(pick(r, ['total', 'total_tokens', 'tokens', 'sum']));
+        if (total === undefined && (inp !== undefined || out !== undefined)) total = (inp || 0) + (out || 0);
+        const status = pick(r, ['status', 'state', 'result']);
+        return {
+          date,
+          model: String(pick(r, ['model', 'model_name', 'name']) || '—'),
+          input: inp, output: out, total,
+          ok: status === undefined ? true : String(status).toLowerCase() !== 'error' && String(status).toLowerCase() !== 'failed',
+          status,
+        };
+      }).filter(Boolean);
+
+      if (limit === undefined && remaining === undefined && !history.length && !models.length) return null;
+      return { limit, remaining, used, models, history };
+    }
+
+    /* ====== Отрисовка результата ====== */
+    function render(res) {
+      const { limit, remaining, used, models, history } = res;
+
+      $('stat-limit').textContent = fmt(limit);
+      $('stat-remaining').textContent = fmt(remaining);
+      $('stat-used').textContent = fmt(used);
+
+      const fill = $('progress-fill');
+      const label = $('progress-label');
+      if (limit !== undefined && remaining !== undefined && limit > 0) {
+        const pct = Math.max(0, Math.min(100, (remaining / limit) * 100));
+        fill.style.width = pct + '%';
+        fill.classList.toggle('low', pct <= 20);
+        fill.classList.toggle('ok', pct > 20);
+        label.textContent = fmt(remaining) + ' / ' + fmt(limit) + '  (' + pct.toFixed(1) + '%)';
+      } else if (remaining !== undefined) {
+        fill.style.width = '100%';
+        fill.classList.remove('low'); fill.classList.add('ok');
+        label.textContent = fmt(remaining);
+      } else {
+        fill.style.width = '0%';
+        label.textContent = '—';
+      }
+
+      const modelsBox = $('key-models');
+      const modelsList = $('key-models-list');
+      if (models.length) {
+        modelsList.innerHTML = models.map((m) =>
+          '<span class="chip rounded-full px-3 py-1 font-mono-g text-xs text-gray-200">' + esc(m) + '</span>'
+        ).join('');
+        modelsBox.classList.remove('hidden');
+      } else {
+        modelsBox.classList.add('hidden');
+      }
+
+      historyBody.innerHTML = history.map((r) => {
+        let dateStr = '—';
+        if (r.date instanceof Date) {
+          dateStr = r.date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                    r.date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        } else if (r.date) {
+          dateStr = String(r.date);
+        }
+        const statusHtml = r.ok
+          ? '<span class="status-pill status-ok">✓ ' + esc(r.status || 'OK') + '</span>'
+          : '<span class="status-pill status-err">✕ ' + esc(r.status || 'Error') + '</span>';
+        return '<tr>' +
+          '<td class="font-mono-g text-gray-400">' + esc(dateStr) + '</td>' +
+          '<td class="font-mono-g text-gray-200">' + esc(r.model) + '</td>' +
+          '<td class="text-right font-mono-g text-gray-300">' + fmt(r.input) + '</td>' +
+          '<td class="text-right font-mono-g text-gray-300">' + fmt(r.output) + '</td>' +
+          '<td class="text-right font-mono-g font-semibold text-white">' + fmt(r.total) + '</td>' +
+          '<td>' + statusHtml + '</td>' +
+        '</tr>';
+      }).join('');
+
+      historyEmpty.classList.toggle('hidden', history.length > 0);
+      resultBox.classList.remove('hidden');
+      resultBox.classList.add('fade-in');
+    }
+
+    /* ====== Проверка ключа ====== */
+    async function checkKey() {
+      const key = keyInput.value.trim();
+      hideMessage();
+      if (!key) { showMessage('error', 'Введите API-ключ в формате sk-aikeys-...'); keyInput.focus(); return; }
+
+      setLoading(true);
+      try {
+        const resp = await fetch(CHECK_URL + '?key=' + encodeURIComponent(key), {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+        });
+
+        if (resp.status === 401 || resp.status === 403) {
+          showMessage('error', 'Ключ недействителен или не найден. Проверьте правильность ввода.');
+          return;
+        }
+        if (resp.status === 429) {
+          showMessage('error', 'Слишком много запросов. Попробуйте через минуту.');
+          return;
+        }
+        if (!resp.ok) {
+          showMessage('error', 'Сервер вернул ошибку ' + resp.status + '. Попробуйте позже.');
+          return;
+        }
+
+        const data = await resp.json();
+        const res = normalize(data);
+        if (!res) {
+          showMessage('error', 'Некорректный формат ответа сервера.');
+          return;
+        }
+        if (res.invalid) {
+          showMessage('error', 'Ключ недействителен. Получите доступ во ВКонтакте.');
+          return;
+        }
+        try { localStorage.setItem('aikeys_key', key); } catch {}
+        render(res);
+      } catch (err) {
+        if (err instanceof TypeError) {
+          showMessage('error', 'Не удалось связаться с сервером. Проверьте подключение или CORS-настройки бэкенда.');
+        } else {
+          showMessage('error', 'Неожиданная ошибка: ' + err.message);
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /* ====== События ====== */
+    checkBtn.addEventListener('click', checkKey);
+    keyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkKey(); });
+
+    $('copy-url-btn').addEventListener('click', () => copyText(API_URL_FOR_CLIENT, 'URL скопирован'));
+    $('copy-key-btn').addEventListener('click', () => copyText(keyInput.value.trim(), 'Ключ скопирован'));
+
+    /* Восстановление ключа из localStorage */
+    try {
+      const saved = localStorage.getItem('aikeys_key');
+      if (saved) keyInput.value = saved;
+    } catch {}
+
+    /* Появление секций при скролле */
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+  </script>
+</body>
+</html>
