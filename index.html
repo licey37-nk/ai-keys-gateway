@@ -10,13 +10,30 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://licey37-nk.github.io/ai-keys-gateway/" />
   <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="AI Keys Gateway — Enterprise AI Proxy" />
+  <meta name="twitter:description" content="Единая точка входа к ведущим AI-моделям. Без VPN. Без зарубежных карт." />
+  <meta name="format-detection" content="telephone=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://api.qrserver.com; connect-src 'self' https://radis-76-my-api-gateway.hf.space https://api.qrserver.com" />
+  <link rel="canonical" href="https://licey37-nk.github.io/ai-keys-gateway/" />
+  <link rel="alternate" hreflang="ru" href="https://licey37-nk.github.io/ai-keys-gateway/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "AI Keys Gateway",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web",
+    "description": "Единая точка входа к ведущим AI-моделям. Без VPN. Без зарубежных карт.",
+    "url": "https://licey37-nk.github.io/ai-keys-gateway/"
+  }
+  </script>
   <title>AI Keys Gateway — Enterprise AI Proxy</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔑</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="config.js"></script>
+  <script src="config.js?v=2"></script>
   <style>
     :root {
       --bg: #090B10;
@@ -446,9 +463,68 @@
     /* ---------- Стрелка вниз ---------- */
     .scroll-down { animation: bounce-down 2s ease-in-out infinite; }
     @keyframes bounce-down { 0%,100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+    /* ---------- Прогресс чтения ---------- */
+    #read-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, #7C3AED, #06B6D4); z-index: 65; transition: width .15s linear; pointer-events: none; }
+
+    /* ---------- Тосты (стек) ---------- */
+    .toast-item { display: flex; align-items: center; gap: .5rem; padding: .6rem 1.1rem; border-radius: 9999px; font-size: .85rem; font-weight: 500; color: #fff; animation: toastIn .4s cubic-bezier(.22,1,.36,1) both; }
+    .toast-item.leaving { animation: toastOut .3s ease both; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(.95); } to { opacity: 1; transform: none; } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(10px) scale(.95); } }
+
+    /* ---------- Флип-карточки и парение ---------- */
+    #home { position: relative; }
+    .flip-card { perspective: 1000px; cursor: pointer; animation: cardFloat 6s ease-in-out infinite; }
+    .flip-card:nth-child(2) { animation-delay: 1s; }
+    .flip-card:nth-child(3) { animation-delay: 2s; }
+    @keyframes cardFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .flip-inner { position: relative; transition: transform .6s cubic-bezier(.22,1,.36,1); transform-style: preserve-3d; }
+    .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+    .flip-front, .flip-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-back { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; align-items: center; }
+
+    /* ---------- Мигание / свечение / пульс поля ---------- */
+    .flash-red { animation: flashRed .9s ease; }
+    @keyframes flashRed { 0%,100% { box-shadow: none; } 25%,65% { box-shadow: 0 0 0 3px rgba(239,68,68,.5), 0 0 30px rgba(239,68,68,.4); } }
+    .flash-glow { text-shadow: 0 0 18px rgba(124,58,237,.9), 0 0 34px rgba(6,182,212,.5); }
+    .input-loading { animation: inputPulse 1s ease-in-out infinite; }
+    @keyframes inputPulse { 0%,100% { border-color: rgba(124,58,237,.7); } 50% { border-color: rgba(124,58,237,.25); } }
+
+    /* ---------- Звёзды на фоне Hero ---------- */
+    .star { position: absolute; width: 2px; height: 2px; border-radius: 9999px; background: #E2E8F0; opacity: .15; animation: twinkle 4s ease-in-out infinite; pointer-events: none; }
+    @keyframes twinkle { 0%,100% { opacity: .12; } 50% { opacity: .7; } }
+
+    /* ---------- FAQ ---------- */
+    details.faq { border: 1px solid rgba(255,255,255,.08); border-radius: .75rem; background: rgba(20,25,38,.5); overflow: hidden; }
+    details.faq + details.faq { margin-top: .5rem; }
+    details.faq summary { cursor: pointer; padding: .85rem 1.1rem; font-size: .9rem; font-weight: 600; color: #E2E8F0; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after { content: "+"; color: #A78BFA; font-weight: 700; font-size: 1.1rem; }
+    details.faq[open] summary::after { content: "–"; }
+    details.faq p { padding: 0 1.1rem .9rem; font-size: .82rem; color: #94A3B8; line-height: 1.65; }
+
+    /* ---------- Кнопки-помощники и палитра ---------- */
+    .fab { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 9999px; background: rgba(20,25,38,.85); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(10px); color: #94A3B8; font-size: 1rem; transition: all .25s ease; }
+    .fab:hover { color: #fff; border-color: rgba(124,58,237,.6); box-shadow: 0 0 18px rgba(124,58,237,.4); }
+    #scroll-top { opacity: 0; visibility: hidden; transform: translateY(10px); transition: all .3s ease; }
+    #scroll-top.show { opacity: 1; visibility: visible; transform: none; }
+    .palette-item { display: block; width: 100%; text-align: left; padding: .6rem .8rem; border-radius: .6rem; font-size: .85rem; color: #CBD5E1; transition: background .2s; }
+    .palette-item:hover, .palette-item.sel { background: rgba(124,58,237,.18); color: #fff; }
+
+    /* ---------- Пузыри чата ---------- */
+    .chat-row { animation: fadeIn .3s ease both; }
+
+    @media (max-width: 640px) {
+      .btn, .tab-btn, .fab { min-height: 44px; min-width: 44px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flip-card, .star { animation: none; }
+    }
   </style>
 </head>
 <body class="relative min-h-screen antialiased selection:bg-violet-500/40">
+
+  <div id="read-progress" aria-hidden="true"></div>
 
   <!-- Прелоадер -->
   <div id="preloader">
@@ -466,7 +542,7 @@
   <!-- Навигация -->
   <header class="sticky top-0 z-50 border-b border-white/5 bg-[#090B10]/70 backdrop-blur-xl">
     <nav class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
-      <a href="#home" onclick="showPanel('home'); return false;" class="flex items-center gap-2.5">
+      <a href="#home" onclick="showPanel('home'); return false;" id="logo-egg" title="На главную (нажми 5 раз)" class="flex items-center gap-2.5">
         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 text-lg shadow-lg shadow-violet-600/30">🔑</span>
         <span class="text-[15px] font-bold tracking-tight text-white">AI Keys <span class="text-violet-400">Gateway</span></span>
       </a>
@@ -580,6 +656,34 @@
         </div>
       </div>
 
+      <!-- Сравнение моделей -->
+      <div class="reveal mt-16 text-left">
+        <p class="text-center text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Какую модель выбрать?</p>
+        <div class="table-wrap glass mt-6 p-2">
+          <table>
+            <thead><tr><th>Модель</th><th>Лучше всего для</th><th>Особенность</th></tr></thead>
+            <tbody>
+              <tr><td>🟠 Claude</td><td>Код, рефакторинг, длинные документы</td><td>Точные, осторожные ответы</td></tr>
+              <tr><td>🔵 Gemini</td><td>Анализ, факты, работа с таблицами</td><td>Большой контекст</td></tr>
+              <tr><td>🟢 GPT-4o</td><td>Универсальные задачи, текст, идеи</td><td>Быстрая и сбалансированная</td></tr>
+              <tr><td>🟣 DeepSeek</td><td>Программирование, математика</td><td>Сильная логика</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="reveal mt-16 text-left">
+        <p class="text-center text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Частые вопросы</p>
+        <div class="mx-auto mt-6 max-w-2xl">
+          <details class="faq"><summary>Где взять API-ключ?</summary><p>Ключи выдаёт администратор в нашей группе ВКонтакте — нажмите «Получить доступ» в шапке сайта.</p></details>
+          <details class="faq"><summary>Что делать при ошибке 429 «Лимит исчерпан»?</summary><p>Токены ключа закончились. Напишите администратору в ВК — он пополнит лимит или выпустит новый ключ.</p></details>
+          <details class="faq"><summary>Ключ есть, но пишет «недействителен»?</summary><p>Проверьте, что скопировали ключ целиком: он начинается с sk-aikeys- и не содержит пробелов. Если ключ всё равно не работает — возможно, он заблокирован, обратитесь к администратору.</p></details>
+          <details class="faq"><summary>Как использовать API в своём коде?</summary><p>Откройте «Инструкция по API» в подвале сайта — там готовые примеры для Python, JavaScript и cURL. Шлюз полностью совместим с OpenAI SDK.</p></details>
+          <details class="faq"><summary>Безопасно ли вводить ключ на сайте?</summary><p>Да. Ключ хранится только в вашем браузере и отправляется напрямую на шлюз. Мы не передаём его третьим лицам.</p></details>
+        </div>
+      </div>
+
       <button type="button" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})"
               class="scroll-down mx-auto mt-12 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400 transition hover:border-violet-500/50 hover:text-white"
               title="Листать вниз">
@@ -612,6 +716,7 @@
                      placeholder="sk-aikeys-..."
                      class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-24 text-sm text-white placeholder:text-gray-600" />
               <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                <button id="clear-key" type="button" title="Очистить" class="eye-btn rounded-lg p-1.5 text-gray-500">✕</button>
                 <button id="paste-key" type="button" title="Вставить из буфера обмена"
                         class="eye-btn rounded-lg p-1.5 text-gray-500">
                   <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg>
@@ -643,24 +748,67 @@
           </button>
         </div>
 
+        <!-- QR-код Base URL -->
+        <div class="mt-3 flex items-center gap-3">
+          <img id="qr-img" alt="QR-код Base URL" loading="lazy"
+               class="h-20 w-20 rounded-lg border border-white/10 bg-white/5" />
+          <p class="text-xs leading-relaxed text-gray-500">QR-код с Base URL — отсканируй камерой телефона, чтобы сразу открыть API-адрес.</p>
+        </div>
+
         <!-- Сообщение об ошибке / статусе -->
         <div id="message" class="mt-4 hidden rounded-xl border px-4 py-3 text-sm"></div>
 
         <!-- Результат -->
         <div id="result" class="mt-7 hidden">
 
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="rounded-2xl border border-emerald-500/15 bg-emerald-500/[.05] p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">🟢 Остаток</p>
-              <p id="stat-remaining" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+          <div class="mb-4 flex items-center justify-between">
+            <p class="text-sm font-semibold text-white">Баланс ключа</p>
+            <div class="flex items-center gap-2">
+              <span id="key-status-pill" class="status-pill status-ok" title="Статус ключа">✅ Активен</span>
+              <button id="refresh-balance" type="button" title="Обновить баланс"
+                      class="btn btn-ghost rounded-lg p-2 text-gray-400">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+              </button>
             </div>
-            <div class="rounded-2xl border border-amber-500/15 bg-amber-500/[.05] p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/70">🟡 Использовано</p>
-              <p id="stat-used" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+          </div>
+
+          <div id="balance-skeleton" class="hidden grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="skeleton h-20"></div><div class="skeleton h-20"></div><div class="skeleton h-20"></div>
+          </div>
+
+          <div id="balance-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="flip-card" title="Нажмите, чтобы перевернуть">
+              <div class="flip-inner">
+                <div class="flip-front rounded-2xl border border-emerald-500/15 bg-emerald-500/[.05] p-4">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">🟢 Остаток</p>
+                  <p id="stat-remaining" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                </div>
+                <div class="flip-back rounded-2xl border border-emerald-500/15 bg-emerald-500/[.05]">
+                  <p id="back-remaining" class="px-4 text-xs leading-relaxed text-emerald-200/80">—</p>
+                </div>
+              </div>
             </div>
-            <div class="rounded-2xl border border-sky-500/15 bg-sky-500/[.05] p-4">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">🔵 Лимит</p>
-              <p id="stat-limit" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+            <div class="flip-card" title="Нажмите, чтобы перевернуть">
+              <div class="flip-inner">
+                <div class="flip-front rounded-2xl border border-amber-500/15 bg-amber-500/[.05] p-4">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/70">🟡 Использовано</p>
+                  <p id="stat-used" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                </div>
+                <div class="flip-back rounded-2xl border border-amber-500/15 bg-amber-500/[.05]">
+                  <p id="back-used" class="px-4 text-xs leading-relaxed text-amber-200/80">—</p>
+                </div>
+              </div>
+            </div>
+            <div class="flip-card" title="Нажмите, чтобы перевернуть">
+              <div class="flip-inner">
+                <div class="flip-front rounded-2xl border border-sky-500/15 bg-sky-500/[.05] p-4">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">🔵 Лимит</p>
+                  <p id="stat-limit" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                </div>
+                <div class="flip-back rounded-2xl border border-sky-500/15 bg-sky-500/[.05]">
+                  <p id="back-limit" class="px-4 text-xs leading-relaxed text-sky-200/80">—</p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -795,8 +943,17 @@
           <input id="chat-key" type="password" spellcheck="false" autocomplete="off"
                  placeholder="sk-aikeys-..."
                  class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-12 text-sm text-white placeholder:text-gray-600" />
-          <button id="toggle-chat-key" type="button" title="Показать / скрыть ключ"
-                  class="eye-btn absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-gray-500"></button>
+              <div class="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1">
+                <button id="clear-chat-key" type="button" title="Очистить" class="eye-btn rounded-lg p-1.5 text-gray-500">✕</button>
+                <button id="toggle-chat-key" type="button" title="Показать / скрыть ключ"
+                  class="eye-btn rounded-lg p-1.5 text-gray-500"></button>
+              </div>
+        </div>
+
+        <div class="mt-2 flex items-center gap-2">
+          <select id="chat-model" class="input hidden rounded-xl px-3 py-2 text-xs text-gray-300"></select>
+          <button id="chat-stop" type="button"
+                  class="btn btn-ghost hidden rounded-xl px-4 py-2 text-xs font-semibold text-red-300">⏹ Стоп</button>
         </div>
 
         <div id="chat-window" class="chat-window-bg mt-4 flex h-[400px] flex-col gap-3 overflow-y-auto rounded-xl border border-white/8 p-4">
@@ -828,18 +985,24 @@
           <span class="text-gray-700">·</span>
           <button type="button" onclick="openModal('terms')" class="transition hover:text-gray-300">Условия использования</button>
           <span class="text-gray-700">·</span>
+          <button type="button" onclick="openModal('docs')" class="transition hover:text-cyan-300">📖 Инструкция по API</button>
+          <span class="text-gray-700">·</span>
           <button type="button" onclick="openShare()" class="transition hover:text-cyan-300">🔗 Поделиться</button>
         </div>
-        <p class="font-mono-g text-xs text-gray-600">© <span id="year"></span> AI Keys Gateway · Enterprise AI Proxy</p>
+        <p id="service-status" class="text-xs text-gray-500">🟡 Проверяем статус...</p>
+        <p class="font-mono-g text-xs text-gray-600">© <span id="year"></span> AI Keys Gateway · Enterprise AI Proxy · v2.1.0</p>
       </div>
     </footer>
   </main>
 
-  <!-- Тост -->
-  <div id="toast" class="glass flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium text-white">
-    <span id="toast-icon" class="text-emerald-400">✓</span>
-    <span id="toast-text">Скопировано</span>
+  <!-- Кнопки-помощники -->
+  <div class="fixed bottom-4 left-4 z-50 flex flex-col gap-2">
+    <button id="help-btn" type="button" class="fab" title="Помощь: инструкция по API">?</button>
+    <button id="scroll-top" type="button" class="fab" title="Наверх">↑</button>
   </div>
+
+  <!-- Тосты -->
+  <div id="toasts" class="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2"></div>
 
   <!-- Модальное окно -->
   <div id="modal" class="fixed inset-0 z-[70] items-center justify-center p-4">
@@ -877,27 +1040,36 @@
       function $(id) { return document.getElementById(id); }
 
       // ---------- fetch с таймаутом ----------
-      function fetchT(url, opts, ms) {
-        var ctrl = new AbortController();
+      function fetchT(url, opts, ms, externalCtrl) {
+        var ctrl = externalCtrl || new AbortController();
         var timer = setTimeout(function () { ctrl.abort(); }, ms || CHECK_TIMEOUT_MS);
         var merged = Object.assign({}, opts || {}, { signal: ctrl.signal });
         return fetch(url, merged).finally(function () { clearTimeout(timer); });
       }
 
-      // ---------- Тост ----------
-      var toastTimer = null;
+      // ---------- Тосты (стек, до 4 штук) ----------
       function showToast(text, ok) {
-        var t = $("toast");
-        $("toast-text").textContent = text;
-        $("toast-icon").textContent = ok === false ? "✕" : "✓";
-        $("toast-icon").className = ok === false ? "text-red-400" : "text-emerald-400";
-        t.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+        var wrap = $("toasts");
+        if (!wrap) return;
+        var item = document.createElement("div");
+        item.className = "toast-item glass";
+        var icon = document.createElement("span");
+        icon.textContent = ok === false ? "✕" : "✓";
+        icon.className = ok === false ? "font-bold text-red-400" : "font-bold text-emerald-400";
+        var span = document.createElement("span");
+        span.textContent = text;
+        item.appendChild(icon);
+        item.appendChild(span);
+        wrap.appendChild(item);
+        while (wrap.children.length > 4) wrap.removeChild(wrap.firstChild);
+        setTimeout(function () {
+          item.classList.add("leaving");
+          setTimeout(function () { item.remove(); }, 320);
+        }, 3000);
       }
 
       function copyText(text, msg) {
-        var done = function () { showToast(msg || "Скопировано!", true); };
+        var done = function () { showToast(msg || "Скопировано!", true); burstAt(); };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
         } else { fallbackCopy(text); done(); }
@@ -910,6 +1082,70 @@
         ta.select();
         try { document.execCommand("copy"); } catch (e) {}
         document.body.removeChild(ta);
+      }
+
+      // ---------- Эффекты: конфетти и частицы ----------
+      function confetti() {
+        try {
+          var c = document.createElement("canvas");
+          c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:90";
+          c.width = window.innerWidth; c.height = window.innerHeight;
+          document.body.appendChild(c);
+          var ctx = c.getContext("2d");
+          var colors = ["#7C3AED", "#06B6D4", "#34D399", "#F59E0B", "#F472B6"];
+          var parts = [];
+          for (var i = 0; i < 80; i++) {
+            parts.push({
+              x: c.width / 2 + (Math.random() - 0.5) * 180,
+              y: c.height * 0.35,
+              vx: (Math.random() - 0.5) * 9,
+              vy: -4 - Math.random() * 7,
+              s: 4 + Math.random() * 5,
+              r: Math.random() * Math.PI,
+              vr: (Math.random() - 0.5) * 0.3,
+              col: colors[i % colors.length]
+            });
+          }
+          var frames = 0;
+          (function tick() {
+            frames++;
+            ctx.clearRect(0, 0, c.width, c.height);
+            parts.forEach(function (p) {
+              p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.r += p.vr;
+              ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+              ctx.fillStyle = p.col; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.6);
+              ctx.restore();
+            });
+            if (frames < 110) requestAnimationFrame(tick); else c.remove();
+          })();
+        } catch (e) {}
+      }
+
+      function burstAt() {
+        try {
+          var c = document.createElement("canvas");
+          c.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:90";
+          c.width = window.innerWidth; c.height = window.innerHeight;
+          document.body.appendChild(c);
+          var ctx = c.getContext("2d");
+          var x = (typeof lastClick !== "undefined" && lastClick) ? lastClick.x : window.innerWidth / 2;
+          var y = (typeof lastClick !== "undefined" && lastClick) ? lastClick.y : 140;
+          var parts = [];
+          for (var i = 0; i < 14; i++) {
+            var a = (Math.PI * 2 * i) / 14;
+            parts.push({ x: x, y: y, vx: Math.cos(a) * (2 + Math.random() * 2.5), vy: Math.sin(a) * (2 + Math.random() * 2.5), col: i % 2 ? "#34D399" : "#7C3AED" });
+          }
+          var f = 0;
+          (function tick() {
+            f++;
+            ctx.clearRect(0, 0, c.width, c.height);
+            parts.forEach(function (p) {
+              p.x += p.vx; p.y += p.vy; p.vx *= 0.92; p.vy *= 0.92;
+              ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, 7); ctx.fill();
+            });
+            if (f < 26) requestAnimationFrame(tick); else c.remove();
+          })();
+        } catch (e) {}
       }
 
       // ---------- Сообщение-плашка ----------
@@ -935,6 +1171,9 @@
           m.appendChild(b);
         }
         m.classList.remove("hidden");
+        m.title = "Нажмите, чтобы скрыть";
+        m.style.cursor = "pointer";
+        m.onclick = function () { m.classList.add("hidden"); };
       }
       function hideMessage() { $("message").classList.add("hidden"); }
 
@@ -985,6 +1224,25 @@
           osc.stop(ac.currentTime + 0.05);
         } catch (e) {}
       }
+      function playTone(freq, dur, gainVal) {
+        if (!soundOn) return;
+        try {
+          var ctx = window.AudioContext || window.webkitAudioContext;
+          if (!ctx) return;
+          playTone._ctx = playTone._ctx || new ctx();
+          var ac = playTone._ctx;
+          var osc = ac.createOscillator();
+          var gain = ac.createGain();
+          osc.frequency.value = freq;
+          gain.gain.value = gainVal || 0.03;
+          osc.connect(gain); gain.connect(ac.destination);
+          osc.start();
+          osc.stop(ac.currentTime + (dur || 0.12));
+        } catch (e) {}
+      }
+      function playMsgSound() { playTone(880, 0.1, 0.03); setTimeout(function () { playTone(1174, 0.12, 0.03); }, 90); }
+      function playErrSound() { playTone(220, 0.25, 0.05); }
+
       var soundBtn = $("sound-toggle");
       if (soundBtn) {
         soundOn = localStorage.getItem("aikeys_sound") === "1" ? true : (localStorage.getItem("aikeys_sound") === null ? !!SOUND_DEFAULT : false);
@@ -998,10 +1256,14 @@
       }
 
       // ---------- Ripple ----------
+      var lastClick = { x: window.innerWidth / 2, y: 140 };
       document.addEventListener("click", function (ev) {
+        lastClick.x = ev.clientX || lastClick.x;
+        lastClick.y = ev.clientY || lastClick.y;
         var btn = ev.target.closest(".btn, .tab-btn");
         if (!btn) return;
         playClick();
+        if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
         var rect = btn.getBoundingClientRect();
         var d = Math.max(rect.width, rect.height);
         var span = document.createElement("span");
@@ -1061,9 +1323,18 @@
       function renderBalance(data) {
         clearResult();
         $("result").classList.remove("hidden");
-        $("stat-remaining").textContent = fmt(data.remaining);
-        $("stat-used").textContent = fmt(data.used);
-        $("stat-limit").textContent = fmt(data.limit);
+        animateNumber($("stat-remaining"), data.remaining || 0);
+        animateNumber($("stat-used"), data.used || 0);
+        animateNumber($("stat-limit"), data.limit || 0);
+
+        var pill = $("key-status-pill");
+        if (data.active === false) { pill.className = "status-pill status-err"; pill.textContent = "⛔ Заблокирован"; }
+        else { pill.className = "status-pill status-ok"; pill.textContent = "✅ Активен"; }
+
+        var pctAll = data.limit > 0 ? Math.round((data.remaining / data.limit) * 100) : 0;
+        $("back-remaining").textContent = pctAll + "% от лимита · " + fmt(data.remaining) + " токенов";
+        $("back-used").textContent = fmt(data.used) + " токенов израсходовано";
+        $("back-limit").textContent = "Модель: " + (data.model || "all") + " · лимит " + fmt(data.limit);
 
         var pct = data.limit > 0 ? Math.round((data.remaining / data.limit) * 100) : 0;
         var fill = $("progress-fill");
@@ -1074,6 +1345,9 @@
         requestAnimationFrame(function () {
           requestAnimationFrame(function () { fill.style.width = pct + "%"; });
         });
+
+        confetti();
+        if (navigator.vibrate) { try { navigator.vibrate([20, 40, 20]); } catch (e) {} }
 
         var models = $("key-models");
         var list = $("key-models-list");
@@ -1186,7 +1460,17 @@
           return;
         }
 
+        var now = Date.now();
+        if (checkKey._last && now - checkKey._last < 1000) {
+          showToast("Слишком часто — подождите секунду", false);
+          return;
+        }
+        checkKey._last = now;
+
         setLoading(true);
+        $("key-input").classList.add("input-loading");
+        $("balance-skeleton").classList.remove("hidden");
+        $("balance-grid").classList.add("hidden");
         fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET" }, CHECK_TIMEOUT_MS)
           .then(function (res) {
             if (res.status === 200) {
@@ -1200,8 +1484,12 @@
             if (res.status === 401 || res.status === 403) {
               clearResult();
               shakeResult();
+              $("result").classList.add("flash-red");
+              setTimeout(function () { $("result").classList.remove("flash-red"); }, 950);
               showMessage("error", "Ключ недействителен или заблокирован");
               addCheck(key, false, "401 невалид");
+              playErrSound();
+              console.error("Gateway check failed: 401/403");
               return undefined;
             }
             if (res.status === 429) {
@@ -1209,6 +1497,7 @@
               shakeResult();
               showMessage("warn", "Лимит токенов исчерпан. Обратитесь к администратору");
               addCheck(key, false, "429 лимит");
+              playErrSound();
               return undefined;
             }
             if (res.status === 502 || res.status === 503) {
@@ -1221,6 +1510,7 @@
             return undefined;
           })
           .catch(function (err) {
+            console.error("checkKey network error:", err);
             if (err && err.name === "AbortError") {
               showMessage("warn", MSG_WAKE, function () { checkKey(); });
             } else {
@@ -1228,7 +1518,12 @@
             }
             addCheck(key, false, "сеть");
           })
-          .finally(function () { setLoading(false); });
+          .finally(function () {
+            setLoading(false);
+            $("key-input").classList.remove("input-loading");
+            $("balance-skeleton").classList.add("hidden");
+            $("balance-grid").classList.remove("hidden");
+          });
       }
 
       // ---------- Статистика ----------
@@ -1240,6 +1535,8 @@
         el.classList.remove("flip");
         void el.offsetWidth;
         el.classList.add("flip");
+        el.classList.add("flash-glow");
+        setTimeout(function () { el.classList.remove("flash-glow"); }, 1100);
         function step(t) {
           var p = Math.min(1, (t - t0) / duration);
           var eased = 1 - Math.pow(1 - p, 3);
@@ -1251,18 +1548,23 @@
       }
 
       function loadStats(manual) {
+        var st = $("service-status");
         fetchT(API_BASE + "/api/stats", { method: "GET" }, CHECK_TIMEOUT_MS)
           .then(function (res) { return res.ok ? res.json() : Promise.reject(new Error("bad status")); })
           .then(function (data) {
+            try { sessionStorage.setItem("aikeys_stats", JSON.stringify({ data: data, ts: Date.now() })); } catch (e) {}
             $("stats-skeleton").classList.add("hidden");
             $("stats-grid").classList.remove("hidden");
             animateNumber($("stat-keys"), data.total_keys || 0);
             animateNumber($("stat-active"), data.active_keys || 0);
             animateNumber($("stat-tokens"), data.total_tokens_processed || 0);
             animateNumber($("stat-sources"), data.sources_count || 0);
+            if (st) st.textContent = "🟢 Все системы работают";
             if (manual) showToast("Статистика обновлена", true);
           })
-          .catch(function () {
+          .catch(function (err) {
+            console.error("stats error:", err);
+            if (st) st.textContent = "🟡 Сервис отвечает с задержкой";
             if (manual) showToast("Не удалось обновить статистику", false);
           });
       }
@@ -1282,7 +1584,7 @@
         var placeholder = $("chat-placeholder");
         if (placeholder) placeholder.remove();
         var row = document.createElement("div");
-        row.className = "flex gap-2.5 items-start " + (role === "user" ? "justify-end" : "justify-start");
+        row.className = "chat-row flex gap-2.5 items-start " + (role === "user" ? "justify-end" : "justify-start");
 
         var avatar = document.createElement("div");
         avatar.className = "chat-avatar " + (role === "user"
@@ -1326,6 +1628,38 @@
         return b;
       }
 
+      var chatController = null;
+
+      function loadChatModels() {
+        var key = $("chat-key").value.trim();
+        var sel = $("chat-model");
+        if (!key.startsWith(KEY_PREFIX) || key.length < 20) { sel.classList.add("hidden"); return; }
+        fetchT(API_BASE + "/v1/models", { headers: { "Authorization": "Bearer " + key } }, CHECK_TIMEOUT_MS)
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("models " + r.status)); })
+          .then(function (j) {
+            sel.innerHTML = "";
+            (j.data || []).forEach(function (m) {
+              var o = document.createElement("option");
+              o.value = m.id;
+              o.textContent = "Модель: " + m.id;
+              sel.appendChild(o);
+            });
+            if (!sel.options.length) { sel.classList.add("hidden"); return; }
+            sel.classList.remove("hidden");
+          })
+          .catch(function (err) {
+            console.error("models error:", err);
+            sel.classList.add("hidden");
+          });
+      }
+
+      function stopChat() {
+        if (chatController) {
+          sendChat._stopped = true;
+          chatController.abort();
+        }
+      }
+
       function setChatSending(on) {
         var btn = $("chat-send");
         btn.disabled = on;
@@ -1355,16 +1689,20 @@
 
         var typing = showTyping();
         setChatSending(true);
+        $("chat-stop").classList.remove("hidden");
+
+        chatController = new AbortController();
+        var model = $("chat-model").value || "all";
 
         fetchT(API_BASE + "/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "all",
+            model: model,
             messages: [{ role: "user", content: text }],
             stream: false
           })
-        }, CHAT_TIMEOUT_MS)
+        }, CHAT_TIMEOUT_MS, chatController)
           .then(function (res) {
             if (res.status === 200) {
               return res.json().then(function (data) {
@@ -1376,6 +1714,14 @@
                 typing.classList.remove("chat-bubble");
                 void typing.offsetWidth;
                 typing.classList.add("chat-bubble", "chat-ai");
+                var usage = (data.usage && data.usage.total_tokens) ? data.usage.total_tokens : null;
+                if (usage) {
+                  var u = document.createElement("div");
+                  u.className = "mt-1 font-mono-g text-[10px] text-cyan-300/70";
+                  u.textContent = "⚡ " + fmt(usage) + " токенов";
+                  typing.appendChild(u);
+                }
+                playMsgSound();
               });
             }
             var msg;
@@ -1384,17 +1730,29 @@
             else if (res.status === 502 || res.status === 503) msg = "502/503 — " + MSG_WAKE.toLowerCase();
             else msg = "Ошибка сервера: " + res.status;
             return res.text().then(function () {
+              console.error("chat api error:", res.status);
+              playErrSound();
               typing.className = "chat-bubble chat-error";
               typing.textContent = msg;
             });
           })
           .catch(function (err) {
+            console.error("chat network error:", err);
+            if (err && err.name === "AbortError" && sendChat._stopped) {
+              sendChat._stopped = false;
+              typing.innerHTML = '<span class="text-gray-400">⏹ Остановлено</span>';
+              return;
+            }
+            playErrSound();
             typing.className = "chat-bubble chat-error";
             typing.textContent = (err && err.name === "AbortError")
               ? "Время ожидания истекло — " + MSG_WAKE.toLowerCase()
               : "Ошибка сети. Проверьте подключение и ключ.";
           })
-          .finally(function () { setChatSending(false); });
+          .finally(function () {
+            setChatSending(false);
+            $("chat-stop").classList.add("hidden");
+          });
       }
 
       // ---------- Модальные окна ----------
@@ -1416,6 +1774,22 @@
             "Администрация вправе ограничить или заблокировать ключ при нарушении правил или злоупотреблении лимитами.",
             "Лимиты токенов устанавливаются администратором и отображаются в личном кабинете после проверки ключа."
           ]
+        },
+        docs: {
+          title: "📖 Инструкция по API",
+          raw: [
+            { t: "p", s: "Шлюз полностью совместим с OpenAI API. Base URL:" },
+            { t: "code", s: "https://radis-76-my-api-gateway.hf.space/v1" },
+            { t: "p", s: "Проверка баланса ключа:" },
+            { t: "code", s: "curl \"https://radis-76-my-api-gateway.hf.space/api/check?key=sk-aikeys-ВАШ_КЛЮЧ\"" },
+            { t: "p", s: "cURL — чат-запрос:" },
+            { t: "code", s: "curl https://radis-76-my-api-gateway.hf.space/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"all\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'" },
+            { t: "p", s: "Python (OpenAI SDK):" },
+            { t: "code", s: "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"https://radis-76-my-api-gateway.hf.space/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"all\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)" },
+            { t: "p", s: "JavaScript (fetch):" },
+            { t: "code", s: "const r = await fetch(\n  \"https://radis-76-my-api-gateway.hf.space/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"all\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);" },
+            { t: "p", s: "Стриминг: передайте \"stream\": true и читайте SSE-события. Никогда не публикуйте свой ключ в открытых чатах." }
+          ]
         }
       };
 
@@ -1425,10 +1799,26 @@
         $("modal-title").textContent = data.title;
         var body = $("modal-body");
         body.innerHTML = "";
-        data.body.forEach(function (p) {
-          var el = document.createElement("p");
-          el.textContent = p;
-          body.appendChild(el);
+        (data.raw || data.body.map(function (s) { return { t: "p", s: s }; })).forEach(function (item) {
+          if (item.t === "code") {
+            var wrap = document.createElement("div");
+            wrap.className = "relative";
+            var pre = document.createElement("pre");
+            pre.className = "font-mono-g overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-3 pr-10 text-xs leading-relaxed text-cyan-200";
+            pre.textContent = item.s;
+            var cp = document.createElement("button");
+            cp.type = "button";
+            cp.className = "btn btn-ghost absolute right-2 top-2 rounded-lg px-2 py-1 text-[11px] text-gray-400";
+            cp.textContent = "📋";
+            cp.addEventListener("click", function () { copyText(item.s, "Код скопирован!"); });
+            wrap.appendChild(pre);
+            wrap.appendChild(cp);
+            body.appendChild(wrap);
+          } else {
+            var el = document.createElement("p");
+            el.textContent = item.s;
+            body.appendChild(el);
+          }
         });
         $("modal").classList.add("open");
       }
@@ -1615,7 +2005,201 @@
           document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("visible"); });
         }
 
-        var hidePre = function () {
+          // ---------- Новые интерактивные фишки ----------
+        $("clear-key").addEventListener("click", function () {
+          $("key-input").value = "";
+          $("key-hint").classList.add("hidden");
+          $("key-input").focus();
+        });
+        $("clear-chat-key").addEventListener("click", function () {
+          $("chat-key").value = "";
+          $("chat-model").classList.add("hidden");
+          $("chat-key").focus();
+        });
+        $("chat-stop").addEventListener("click", stopChat);
+        $("chat-key").addEventListener("change", loadChatModels);
+        $("refresh-balance").addEventListener("click", function () { checkKey(); });
+
+        document.querySelectorAll(".flip-card").forEach(function (fc) {
+          fc.addEventListener("click", function () { fc.classList.toggle("flipped"); });
+        });
+
+        var qr = $("qr-img");
+        if (qr) qr.src = "https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=" + encodeURIComponent(API_URL_FOR_CLIENT);
+
+        $("help-btn").addEventListener("click", function () { openModal("docs"); });
+        $("scroll-top").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+        var rp = $("read-progress");
+        window.addEventListener("scroll", function () {
+          var h = document.documentElement;
+          var p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
+          if (rp) rp.style.width = (p * 100).toFixed(2) + "%";
+          var stb = $("scroll-top");
+          if (stb) stb.classList.toggle("show", h.scrollTop > 400);
+        }, { passive: true });
+
+        var noMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+
+        if (finePointer && !noMotion) {
+          document.querySelectorAll(".btn-primary").forEach(function (b) {
+            b.addEventListener("mousemove", function (e) {
+              var r = b.getBoundingClientRect();
+              var dx = (e.clientX - r.left - r.width / 2) / r.width;
+              var dy = (e.clientY - r.top - r.height / 2) / r.height;
+              b.style.transform = "translate(" + (dx * 6).toFixed(1) + "px," + (dy * 6 - 2).toFixed(1) + "px)";
+            });
+            b.addEventListener("mouseleave", function () { b.style.transform = ""; });
+          });
+
+          var tc = document.createElement("canvas");
+          tc.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:45";
+          tc.width = window.innerWidth; tc.height = window.innerHeight;
+          document.body.appendChild(tc);
+          var tctx = tc.getContext("2d");
+          var dots = [];
+          window.addEventListener("mousemove", function (e) {
+            dots.push({ x: e.clientX, y: e.clientY, life: 1 });
+            if (dots.length > 40) dots.shift();
+          });
+          (function trailTick() {
+            tctx.clearRect(0, 0, tc.width, tc.height);
+            dots = dots.filter(function (d) { return d.life > 0; });
+            dots.forEach(function (d) {
+              d.life -= 0.045;
+              tctx.beginPath();
+              tctx.arc(d.x, d.y, 3 * d.life, 0, 7);
+              tctx.fillStyle = "rgba(124,58,237," + (0.35 * d.life).toFixed(3) + ")";
+              tctx.fill();
+            });
+            requestAnimationFrame(trailTick);
+          })();
+        }
+
+        var hero = $("home");
+        if (hero && !noMotion) {
+          for (var s = 0; s < 16; s++) {
+            var star = document.createElement("span");
+            star.className = "star";
+            star.style.cssText = "top:" + (Math.random() * 88 + 4) + "%;left:" + (Math.random() * 94 + 3) + "%;animation-delay:" + (Math.random() * 4).toFixed(2) + "s";
+            hero.appendChild(star);
+          }
+        }
+
+        var PANEL_ORDER = ["home", "dashboard", "stats", "playground"];
+        var touchX = null, touchY = null;
+        document.addEventListener("touchstart", function (e) {
+          if (e.target.closest("input, textarea, select, .chat-window-bg, table")) return;
+          touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+        }, { passive: true });
+        document.addEventListener("touchend", function (e) {
+          if (touchX === null) return;
+          var dx = e.changedTouches[0].clientX - touchX;
+          var dy = e.changedTouches[0].clientY - touchY;
+          touchX = null;
+          if (Math.abs(dx) < 80 || Math.abs(dy) > 60) return;
+          var cur = document.querySelector(".tab-btn.active");
+          var name = cur ? cur.getAttribute("data-panel") : "home";
+          var idx = PANEL_ORDER.indexOf(name);
+          var next = dx < 0 ? idx + 1 : idx - 1;
+          if (next >= 0 && next < PANEL_ORDER.length) showPanel(PANEL_ORDER[next]);
+        }, { passive: true });
+
+        var logo = $("logo-egg");
+        if (logo) {
+          var eggClicks = 0, lastEgg = 0;
+          logo.addEventListener("click", function () {
+            var t = Date.now();
+            if (t - lastEgg > 2500) eggClicks = 0;
+            lastEgg = t; eggClicks++;
+            if (eggClicks >= 5) { eggClicks = 0; confetti(); showToast("🎉 Пасхалка найдена!", true); }
+          });
+        }
+
+        var palette = document.createElement("div");
+        palette.className = "fixed inset-0 z-[80] hidden items-start justify-center pt-24";
+        palette.innerHTML = '<div class="absolute inset-0 bg-black/70" data-close="1"></div><div class="glass relative z-10 w-full max-w-md p-3"><input id="palette-input" class="input w-full rounded-xl px-4 py-3 text-sm text-white" placeholder="Куда перейти?  (Esc — закрыть)"><div id="palette-list" class="mt-2 max-h-64 overflow-y-auto"></div></div>';
+        document.body.appendChild(palette);
+        var ACTIONS = [
+          { label: "🏠 Главная", fn: function () { showPanel("home"); } },
+          { label: "🔐 Личный кабинет", fn: function () { showPanel("dashboard"); } },
+          { label: "📊 Статистика", fn: function () { showPanel("stats"); } },
+          { label: "🎮 Песочница", fn: function () { showPanel("playground"); } },
+          { label: "✅ Проверить баланс", fn: function () { showPanel("dashboard"); setTimeout(function () { $("key-input").focus(); }, 350); } },
+          { label: "📖 Инструкция по API", fn: function () { openModal("docs"); } },
+          { label: "📜 Политика конфиденциальности", fn: function () { openModal("privacy"); } },
+          { label: "📋 Условия использования", fn: function () { openModal("terms"); } },
+          { label: "🧹 Очистить чат", fn: function () { $("chat-clear").click(); } },
+          { label: "🔗 Поделиться сайтом", fn: function () { openShare(); } }
+        ];
+        var paletteSel = 0;
+        function renderPalette(q) {
+          var list = $("palette-list");
+          list.innerHTML = "";
+          var items = ACTIONS.filter(function (a) {
+            return !q || a.label.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+          });
+          paletteSel = 0;
+          items.forEach(function (a, i) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "palette-item" + (i === 0 ? " sel" : "");
+            b.textContent = a.label;
+            b.addEventListener("click", function () { closePalette(); a.fn(); });
+            list.appendChild(b);
+          });
+          if (!items.length) {
+            var e = document.createElement("p");
+            e.className = "px-2 py-3 text-sm text-gray-500";
+            e.textContent = "Ничего не найдено";
+            list.appendChild(e);
+          }
+        }
+        function openPalette() {
+          palette.classList.remove("hidden");
+          palette.classList.add("flex");
+          var pi = $("palette-input");
+          pi.value = "";
+          renderPalette("");
+          pi.focus();
+        }
+        function closePalette() {
+          palette.classList.add("hidden");
+          palette.classList.remove("flex");
+        }
+        document.addEventListener("keydown", function (e) {
+          if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "К")) { e.preventDefault(); openPalette(); return; }
+          if (e.key === "Escape" && !palette.classList.contains("hidden")) { closePalette(); return; }
+          if (palette.classList.contains("hidden")) return;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            var btns = $("palette-list").querySelectorAll(".palette-item");
+            if (!btns.length) return;
+            paletteSel = (paletteSel + (e.key === "ArrowDown" ? 1 : -1) + btns.length) % btns.length;
+            btns.forEach(function (b, i) { b.classList.toggle("sel", i === paletteSel); });
+          } else if (e.key === "Enter") {
+            var btns2 = $("palette-list").querySelectorAll(".palette-item");
+            if (btns2[paletteSel]) { closePalette(); btns2[paletteSel].click(); }
+          }
+        });
+        $("palette-input").addEventListener("input", function () { renderPalette($("palette-input").value.trim()); });
+        palette.addEventListener("click", function (e) { if (e.target.getAttribute && e.target.getAttribute("data-close")) closePalette(); });
+
+        try {
+          var cachedStats = JSON.parse(sessionStorage.getItem("aikeys_stats") || "null");
+          if (cachedStats && cachedStats.data) {
+            var cd = cachedStats.data;
+            $("stats-skeleton").classList.add("hidden");
+            $("stats-grid").classList.remove("hidden");
+            $("stat-keys").textContent = fmt(cd.total_keys || 0);
+            $("stat-active").textContent = fmt(cd.active_keys || 0);
+            $("stat-tokens").textContent = fmt(cd.total_tokens_processed || 0);
+            $("stat-sources").textContent = fmt(cd.sources_count || 0);
+          }
+        } catch (e) {}
+
+      var hidePre = function () {
           var p = $("preloader");
           if (p) p.classList.add("hide");
         };
