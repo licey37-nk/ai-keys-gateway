@@ -517,9 +517,8 @@ app = gr.mount_gradio_app(api, demo, path="/")
 
 # demo.launch() создаёт собственное внутреннее FastAPI-приложение, в котором нет
 # наших API-роутов, а ZeroGPU-раннер HF обслуживает приложение только через
-# launch(). Внедряем роуты шлюза в обслуживающее приложение тремя независимыми
-# способами (create_app, start_server, после launch) — с проверкой на повтор.
-from gradio import http_server as _http_server
+# launch(). Внедряем роуты шлюза в обслуживающее приложение через обёртку над
+# App.create_app (тем же приёмом пользуется сам пакет spaces).
 from gradio.routes import App as _GradioApp
 
 _gateway_routes = list(api.router.routes)
@@ -552,20 +551,19 @@ def _create_app_with_gateway_api(*args, **kwargs):
 
 _GradioApp.create_app = _create_app_with_gateway_api
 
-_original_start_server = _http_server.start_server
-
-def _start_server_with_gateway_api(*args, **kwargs):
-    target = kwargs.get("app") or (args[0] if args else None)
-    _inject_gateway_routes(target)
-    return _original_start_server(*args, **kwargs)
-
-_http_server.start_server = _start_server_with_gateway_api
-
 if __name__ == "__main__":
-    demo.launch(
-        server_name="0.0.0.0",
-        server_port=7860,
-        show_error=True,
-        ssr_mode=False
-    )
+    try:
+        demo.launch(
+            server_name="0.0.0.0",
+            server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
+            show_error=True,
+            ssr_mode=False
+        )
+    except OSError as e:
+        print(f"[INIT] launch on the configured port failed ({e}); retrying with an auto-selected port")
+        demo.launch(
+            server_name="0.0.0.0",
+            show_error=True,
+            ssr_mode=False
+        )
     _inject_gateway_routes(getattr(demo, "server_app", None) or getattr(demo, "app", None))
