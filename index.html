@@ -1493,7 +1493,10 @@
             if (ki && !ki.value) ki.focus({ preventScroll: true });
           }, 300);
         }
-        if (name === "models" && !loadCatalog._loaded) loadLocalCatalog();
+        if (name === "models") {
+          if (!loadCatalog._loaded) loadLocalCatalog();
+          if (!loadCatalog._synced) loadCatalog(false);
+        }
         try { location.hash = name === "home" ? "" : name; } catch (e) {}
         if (name !== "home") {
           setTimeout(function () {
@@ -2184,13 +2187,18 @@
         $("catalog-skeleton").classList.remove("hidden");
         $("catalog-grid").classList.add("hidden");
         $("catalog-error").classList.add("hidden");
-        fetchT(API_BASE + "/api/models", { method: "GET" }, CHECK_TIMEOUT_MS)
+        var chatKey = $("chat-key").value.trim();
+        var hasKey = chatKey.startsWith(KEY_PREFIX) && chatKey.length >= 20;
+        var primary = hasKey
+          ? { url: API_BASE + "/v1/models", opts: { headers: { "Authorization": "Bearer " + chatKey } } }
+          : { url: API_BASE + "/api/models", opts: { method: "GET" } };
+        var secondary = hasKey
+          ? { url: API_BASE + "/api/models", opts: { method: "GET" } }
+          : null;
+        fetchT(primary.url, primary.opts, CHECK_TIMEOUT_MS)
           .catch(function (firstErr) {
-            console.error("catalog /api/models error:", firstErr);
-            var chatKey = $("chat-key").value.trim();
-            if (chatKey.startsWith(KEY_PREFIX) && chatKey.length >= 20) {
-              return fetchT(API_BASE + "/v1/models", { headers: { "Authorization": "Bearer " + chatKey } }, CHECK_TIMEOUT_MS);
-            }
+            console.error("catalog primary error:", firstErr);
+            if (secondary) return fetchT(secondary.url, secondary.opts, CHECK_TIMEOUT_MS);
             throw firstErr;
           })
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("status " + r.status)); })
@@ -2198,11 +2206,11 @@
             CATALOG = (j.data || []).map(function (m) {
               return { id: m.id, coefficient: m.coefficient || 1, group: tierOf(m.coefficient || 1).name };
             });
-            loadCatalog._loaded = true;
+            loadCatalog._synced = true;
             $("catalog-skeleton").classList.add("hidden");
             $("catalog-grid").classList.remove("hidden");
             renderCatalog();
-            if (manual) showToast("Справочник обновлён с сервера", true);
+            if (manual) showToast("Справочник синхронизирован с сервером", true);
           })
           .catch(function (err) {
             console.error("catalog error:", err);

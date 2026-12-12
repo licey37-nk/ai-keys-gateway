@@ -38,6 +38,7 @@ MODEL_COEFFICIENTS = {
     "deepseek-flash": 1.2, "ling-3.1-flash-1019": 1.4, "claude-haiku-5.5": 1.9,
     "gpt-6-luna": 1.9, "mimo-v2.6-flash": 2.8, "qwen3.8-flash": 3.0,
     "qwen3.8-omni-flash": 3.0, "glm-5.3-flash": 3.0, "minimax-m3.1-flash": 3.0,
+    "minimax-m3.1-flash-preview": 3.0,
     "gpt-5.6-luna": 4.0, "glm-4.6v": 5.0, "minimax-m3": 6.0,
     "minimax-m2.5": 6.0, "minimax-m2.7": 6.0, "mimo-v2.6-pro": 8.4,
     "longcat-2.0": 9.2, "qwen3-coder-next": 9.4, "minimax-m2.1": 9.6,
