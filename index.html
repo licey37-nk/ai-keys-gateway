@@ -335,7 +335,7 @@
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="text-xl font-bold text-white sm:text-2xl">Личный кабинет</h2>
-            <p class="mt-1 text-sm text-gray-400">Введите ваш API-ключ, чтобы проверить его статус и список доступных моделей</p>
+            <p class="mt-1 text-sm text-gray-400">Введите ваш API-ключ, чтобы проверить баланс и историю запросов</p>
           </div>
           <span class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-gray-400 sm:mt-0">
             <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75M3.75 21.75h16.5a1.5 1.5 0 001.5-1.5v-9a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v9a1.5 1.5 0 001.5 1.5z"/></svg>
@@ -409,10 +409,33 @@
 
           <!-- Модели ключа -->
           <div id="key-models" class="mt-5 hidden">
-            <p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Доступно на ключе</p>
+            <p class="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Модель</p>
             <div id="key-models-list" class="flex flex-wrap gap-2"></div>
           </div>
 
+          <!-- История -->
+          <div class="mt-7">
+            <div class="mb-3 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-white">Последние запросы</h3>
+              <span class="text-[11px] text-gray-500">до 15 записей</span>
+            </div>
+            <div class="table-wrap rounded-xl border border-white/8">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Модель</th>
+                    <th class="text-right">Вход</th>
+                    <th class="text-right">Выход</th>
+                    <th class="text-right">Всего</th>
+                    <th>Статус</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+              </table>
+            </div>
+            <p id="history-empty" class="hidden py-6 text-center text-sm text-gray-500">Запросов пока не было</p>
+          </div>
         </div>
       </div>
     </section>
@@ -448,6 +471,8 @@
     const checkIcon = $('check-icon');
     const messageBox = $('message');
     const resultBox = $('result');
+    const historyBody = $('history-body');
+    const historyEmpty = $('history-empty');
 
     $('year').textContent = new Date().getFullYear();
     $('vk-link').href = VK_URL;
@@ -523,24 +548,96 @@
       fill.classList.add('ok');
       fill.classList.remove('low');
       $('progress-label').textContent = '—';
+      historyBody.innerHTML = '';
+      historyEmpty.classList.add('hidden');
     }
 
-    /* ====== Отрисовка списка моделей ====== */
-    function renderModels(models) {
+    /* ====== Отрисовка данных баланса ====== */
+    function renderBalance(data) {
+      const remaining = Number(data.remaining);
+      const used = Number(data.used);
+      const limit = Number(data.limit);
+
+      $('stat-remaining').textContent = isFinite(remaining) ? remaining.toLocaleString('ru-RU') : '—';
+      $('stat-used').textContent = isFinite(used) ? used.toLocaleString('ru-RU') : '—';
+      $('stat-limit').textContent = isFinite(limit) ? limit.toLocaleString('ru-RU') : '—';
+
+      const fill = $('progress-fill');
+      const label = $('progress-label');
+      if (isFinite(remaining) && isFinite(limit) && limit > 0) {
+        const pct = Math.max(0, Math.min(100, (remaining / limit) * 100));
+        fill.style.width = pct + '%';
+        fill.classList.toggle('low', pct <= 20);
+        fill.classList.toggle('ok', pct > 20);
+        label.textContent = remaining.toLocaleString('ru-RU') + ' / ' + limit.toLocaleString('ru-RU') + '  (' + pct.toFixed(1) + '%)';
+      } else if (isFinite(remaining)) {
+        fill.style.width = '100%';
+        fill.classList.add('ok');
+        fill.classList.remove('low');
+        label.textContent = remaining.toLocaleString('ru-RU');
+      } else {
+        fill.style.width = '0%';
+        fill.classList.add('ok');
+        fill.classList.remove('low');
+        label.textContent = '—';
+      }
+
       const list = $('key-models-list');
-      if (models.length) {
-        list.innerHTML = models.map((m) =>
-          '<span class="chip rounded-full px-3 py-1 font-mono-g text-xs text-gray-200">' + esc(m) + '</span>'
-        ).join('');
+      const model = data.model !== undefined && data.model !== null ? String(data.model) : '';
+      if (model) {
+        list.innerHTML = '<span class="chip rounded-full px-3 py-1 font-mono-g text-xs text-gray-200">' + esc(model) + '</span>';
         $('key-models').classList.remove('hidden');
       } else {
         $('key-models').classList.add('hidden');
       }
+
+      renderHistory(data.history);
+
       resultBox.classList.remove('hidden');
       resultBox.classList.add('fade-in');
     }
 
-    /* ====== Проверка ключа: GET /v1/models с Authorization: Bearer ====== */
+    /* ====== Таблица истории (если бэкенд отдаёт history) ====== */
+    function renderHistory(rows) {
+      if (!Array.isArray(rows) || !rows.length) {
+        historyBody.innerHTML = '';
+        historyEmpty.classList.remove('hidden');
+        return;
+      }
+      historyEmpty.classList.add('hidden');
+      historyBody.innerHTML = rows.slice(0, 15).map((r) => {
+        if (!r || typeof r !== 'object') return '';
+        let date = r.date !== undefined ? r.date : (r.timestamp !== undefined ? r.timestamp : (r.created_at !== undefined ? r.created_at : ''));
+        if (typeof date === 'number') date = new Date(date > 1e12 ? date : date * 1000);
+        else if (typeof date === 'string' && date) { const p = new Date(date); date = isNaN(p.getTime()) ? date : p; }
+        let dateStr = '—';
+        if (date instanceof Date) {
+          dateStr = date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' +
+                    date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        } else if (date) dateStr = String(date);
+
+        const inp = Number(r.input !== undefined ? r.input : (r.prompt_tokens !== undefined ? r.prompt_tokens : r.input_tokens));
+        const out = Number(r.output !== undefined ? r.output : (r.completion_tokens !== undefined ? r.completion_tokens : r.output_tokens));
+        let total = Number(r.total !== undefined ? r.total : r.total_tokens);
+        if (!isFinite(total)) total = (isFinite(inp) ? inp : 0) + (isFinite(out) ? out : 0);
+        const status = r.status !== undefined && r.status !== null ? String(r.status) : 'OK';
+        const low = status.toLowerCase();
+        const ok = low !== 'error' && low !== 'failed';
+
+        return '<tr>' +
+          '<td class="font-mono-g text-gray-400">' + esc(dateStr) + '</td>' +
+          '<td class="font-mono-g text-gray-200">' + esc(r.model || '—') + '</td>' +
+          '<td class="text-right font-mono-g text-gray-300">' + (isFinite(inp) ? inp.toLocaleString('ru-RU') : '—') + '</td>' +
+          '<td class="text-right font-mono-g text-gray-300">' + (isFinite(out) ? out.toLocaleString('ru-RU') : '—') + '</td>' +
+          '<td class="text-right font-mono-g font-semibold text-white">' + (isFinite(total) ? total.toLocaleString('ru-RU') : '—') + '</td>' +
+          '<td>' + (ok
+            ? '<span class="status-pill status-ok">✓ ' + esc(status) + '</span>'
+            : '<span class="status-pill status-err">✕ ' + esc(status) + '</span>') + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    /* ====== Проверка ключа: GET /api/check?key=... ====== */
     async function checkKey() {
       const key = keyInput.value.trim();
       hideMessage();
@@ -549,26 +646,25 @@
 
       setLoading(true);
       try {
-        const resp = await fetch(API_BASE + '/v1/models', {
+        const resp = await fetch(API_BASE + '/api/check?key=' + encodeURIComponent(key), {
           method: 'GET',
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key,
-          },
+          headers: { 'Accept': 'application/json' },
         });
 
         if (resp.status === 200) {
-          let models = [];
-          try {
-            const data = await resp.json();
-            if (Array.isArray(data.data)) {
-              models = data.data.map((m) => typeof m === 'string' ? m : String(m.id || '')).filter(Boolean);
-            }
-          } catch {}
+          let data = null;
+          try { data = await resp.json(); } catch {}
+          if (!data || typeof data !== 'object' || data.status !== 'ok') {
+            showMessage('error', 'Некорректный ответ сервера');
+            return;
+          }
+          if (data.active === false) {
+            showMessage('error', 'Ключ недействителен или заблокирован');
+            return;
+          }
           try { localStorage.setItem('aikeys_key', key); } catch {}
           showMessage('success', 'Ключ действителен');
-          renderModels(models);
+          renderBalance(data);
           return;
         }
         if (resp.status === 401 || resp.status === 403) {
@@ -579,13 +675,9 @@
           showMessage('limit', 'Лимит токенов исчерпан. Обратитесь к администратору');
           return;
         }
-        if (resp.status === 502 || resp.status === 503) {
-          showMessage('unavailable', 'Сервер временно недоступен. Подождите 30 секунд (идет пробуждение сервера)');
-          return;
-        }
-        showMessage('error', 'Ошибка сети. Проверьте подключение');
+        showMessage('unavailable', 'Сервер временно недоступен. Подождите 30 секунд (идет пробуждение сервера)');
       } catch (err) {
-        showMessage('error', 'Ошибка сети. Проверьте подключение');
+        showMessage('unavailable', 'Сервер временно недоступен. Подождите 30 секунд (идет пробуждение сервера)');
       } finally {
         setLoading(false);
       }
