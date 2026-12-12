@@ -1,6 +1,11 @@
 name: Sync to Hugging Face Space
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app.py'
+      - 'requirements.txt'
   workflow_dispatch:
 
 jobs:

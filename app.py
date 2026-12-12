@@ -15,6 +15,7 @@ from fastapi import FastAPI, Request, HTTPException, Header
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+# ---------- CONFIG ----------
 DB_FILE = "keys_db.json"
 LOCK = threading.RLock()
 ROUND_ROBIN_COUNTER = defaultdict(int)
@@ -23,6 +24,7 @@ BASE_URL_PUBLIC = os.environ.get("SPACE_HOST", "localhost")
 if not BASE_URL_PUBLIC.startswith("http"):
     BASE_URL_PUBLIC = f"https://{BASE_URL_PUBLIC}"
 
+# ---------- STORAGE & SECURITY ----------
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -60,6 +62,7 @@ def save_data(d: Dict[str, Any]) -> None:
     with LOCK:
         _save(d)
 
+# ---------- HELPERS ----------
 def gen_key() -> str:
     return "sk-aikeys-" + secrets.token_hex(16)
 
@@ -98,6 +101,7 @@ def pick_source_round_robin(d: Dict[str, Any], model: str) -> Optional[Dict[str,
     ROUND_ROBIN_COUNTER[model] += 1
     return candidates[idx]
 
+# ---------- FASTAPI APP ----------
 api = FastAPI(title="AI Keys Gateway")
 api.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
@@ -108,6 +112,41 @@ def _auth_key(authorization: Optional[str]) -> str:
     if len(parts) == 2 and parts[0].lower() == "bearer":
         return parts[1].strip()
     return authorization.strip()
+
+# Эндпоинт для проверки баланса с фронтенда
+@api.get("/api/check")
+async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
+    d = load_data()
+    token = key or _auth_key(authorization)
+    sk = find_subkey(d, token)
+    if not sk:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    rem = subkey_remaining(sk)
+    if rem <= 0:
+        raise HTTPException(status_code=429, detail="Token limit exceeded")
+    return {
+        "status": "ok",
+        "remaining": rem,
+        "limit": int(sk["limit"]),
+        "used": int(sk["used"]),
+        "model": sk.get("model", "all"),
+        "active": sk.get("active", True)
+    }
+
+# Эндпоинт для живой статистики на сайте
+@api.get("/api/stats")
+async def api_stats():
+    d = load_data()
+    total_keys = len(d["subkeys"])
+    active_keys = sum(1 for k in d["subkeys"] if k.get("active", True) and subkey_remaining(k) > 0)
+    total_used = sum(int(k["used"]) for k in d["subkeys"])
+    sources_count = len(d["sources"])
+    return {
+        "total_keys": total_keys,
+        "active_keys": active_keys,
+        "total_tokens_processed": total_used,
+        "sources_count": sources_count
+    }
 
 @api.get("/v1/models")
 async def list_models(authorization: Optional[str] = Header(None)):
@@ -229,6 +268,7 @@ def _consume(d: Dict[str, Any], sk: Dict[str, Any], src: Dict[str, Any], tokens:
             src2["used_tokens"] = int(src2["used_tokens"]) + tokens
         save_data(cur)
 
+# ---------- CUSTOM CSS ----------
 CUSTOM_CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 body, .gradio-container { background-color: #090B10 !important; font-family: 'Inter', sans-serif !important; color: #E2E8F0 !important; }
@@ -243,6 +283,7 @@ footer { display: none !important; }
 def gpu_check():
     return "✅ ZeroGPU активен"
 
+# ---------- GRADIO UI LOGIC ----------
 def ui_balance(api_key: str):
     if not api_key or not api_key.strip(): return "❌ Введите API-ключ.", "", "", ""
     d = load_data()
@@ -313,6 +354,7 @@ def ui_all_keys():
     d = load_data()
     return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", "✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔", k.get("created", "")[:10]] for k in d["subkeys"]]
 
+# ---------- GRADIO BLOCKS ----------
 with gr.Blocks(title="AI Keys Gateway") as demo:
     gr.HTML("""<div style="text-align: center; margin-bottom: 2rem;"><h1 style="font-size: 2.5rem; font-weight: 700; background: linear-gradient(to right, #7C3AED, #06B6D4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.5rem;">AI Keys Gateway</h1><p style="color: #94A3B8; font-size: 1.1rem; max-width: 600px; margin: 0 auto;">Enterprise-уровень проксирования. Нарезка долями. Балансировка. Real-Time стриминг.</p></div>""")
 
