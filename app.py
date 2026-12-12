@@ -82,7 +82,7 @@ def load_data() -> Dict[str, Any]:
                     return d
             except Exception as e:
                 print(f"Supabase load error: {e}")
-                raise HTTPException(status_code=500, detail=f"Supabase load error: {e}")
+                raise HTTPException(status_code=500, detail=f"Database temporarily unavailable, please retry later ({type(e).__name__})")
         else:
             if not os.path.exists("keys_db.json"):
                 d = _default_data()
