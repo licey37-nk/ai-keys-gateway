@@ -515,25 +515,8 @@ def gpu_check():
 demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
 
-# demo.launch() обязателен: patched start_server пакета spaces отправляет
-# ZeroGPU startup-report ДО привязки порта. Порт 7860 на HF может быть временно
-# занят (перезапуск/пересборка) — тогда просто повторяем launch, пока порт не
-# освободится. GRADIO_NUM_PORTS на Space = 1, запасных портов нет.
+# Запуск в штатном режиме HF: gradio сам разруливает схему Node-прокси/портов
+# из переменных окружения раннера. Явные server_name/server_port/ssr_mode здесь
+# ломают связку: Python начинает спорить за 7860 с фронтовым прокси раннера.
 if __name__ == "__main__":
-    import time
-
-    deadline = time.time() + 480
-    while True:
-        try:
-            demo.launch(
-                server_name="0.0.0.0",
-                server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
-                show_error=True,
-                ssr_mode=False
-            )
-            break
-        except OSError as e:
-            if "port" not in str(e).lower() or time.time() > deadline:
-                raise
-            print(f"[INIT] launch failed ({e}); retrying in 5s...")
-            time.sleep(5)
+    demo.launch(show_error=True)
