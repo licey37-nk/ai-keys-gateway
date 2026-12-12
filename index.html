@@ -73,12 +73,12 @@
 
     /* ---------- Стеклянные карточки ---------- */
     .glass {
-      background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+      background: linear-gradient(160deg, rgba(20,25,38,.72), rgba(20,25,38,.5));
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255,255,255,.09);
-      border-radius: 1.25rem;
-      box-shadow: 0 8px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 1rem;
+      box-shadow: 0 8px 32px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05);
     }
     .glass-glow {
       position: relative;
@@ -244,6 +244,29 @@
     }
     @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
 
+    /* ---------- Табы ---------- */
+    .tab-btn {
+      flex-shrink: 0;
+      padding: .55rem 1.1rem;
+      border-radius: .75rem;
+      font-size: .875rem;
+      font-weight: 600;
+      color: #94A3B8;
+      transition: all .3s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: #E2E8F0; background: rgba(255,255,255,.05); }
+    .tab-btn.active {
+      color: #fff;
+      background: linear-gradient(135deg, #7C3AED, #0891B2);
+      box-shadow: 0 4px 18px rgba(124,58,237,.4);
+    }
+    .eye-btn { transition: color .3s ease, background .3s ease; }
+    .eye-btn:hover { color: #E2E8F0 !important; background: rgba(255,255,255,.07); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    footer { display: none !important; }
+
     /* ---------- Появление секций ---------- */
     .reveal {
       opacity: 0;
@@ -255,13 +278,13 @@
     /* ---------- Тост ---------- */
     #toast {
       position: fixed;
-      left: 50%; bottom: 1.6rem;
-      transform: translate(-50%, 140%);
+      right: 1.25rem; bottom: 1.25rem;
+      transform: translateY(140%);
       transition: transform .45s cubic-bezier(.22,1,.36,1), opacity .45s;
       opacity: 0;
       z-index: 60;
     }
-    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+    #toast.show { transform: translateY(0); opacity: 1; }
 
     /* ---------- Скроллбар ---------- */
     ::-webkit-scrollbar { width: 9px; height: 9px; }
@@ -298,17 +321,28 @@
         <span class="text-[15px] font-bold tracking-tight text-white">AI Keys <span class="text-violet-400">Gateway</span></span>
       </a>
       <div class="flex items-center gap-2">
-        <a href="#dashboard" class="btn btn-ghost hidden rounded-xl px-4 py-2 text-sm font-medium text-gray-300 sm:block">Личный кабинет</a>
-        <a href="#playground" class="btn btn-ghost hidden rounded-xl px-4 py-2 text-sm font-medium text-gray-300 md:block">🎮 Песочница</a>
-        <a href="#dashboard" class="btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white">Проверить баланс</a>
+        <a href="https://vk.ru/club244159671" target="_blank" rel="noopener"
+           class="vk-link btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white">Получить доступ</a>
       </div>
     </nav>
   </header>
 
+  <!-- Табы -->
+  <div id="tab-bar" class="sticky top-[60px] z-40 bg-gradient-to-b from-[#090B10] via-[#090B10]/90 to-transparent pb-2 pt-3">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="glass no-scrollbar flex gap-1 overflow-x-auto rounded-2xl p-1.5">
+        <button class="tab-btn active" data-panel="home" type="button">🏠 Главная</button>
+        <button class="tab-btn" data-panel="dashboard" type="button">🔐 Кабинет</button>
+        <button class="tab-btn" data-panel="stats" type="button">📊 Статистика</button>
+        <button class="tab-btn" data-panel="playground" type="button">🎮 Песочница</button>
+      </div>
+    </div>
+  </div>
+
   <main id="top" class="relative z-10">
 
     <!-- HERO -->
-    <section class="mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24">
+    <section id="home" data-panel="home" class="tab-panel mx-auto max-w-6xl px-4 pb-16 pt-16 text-center sm:px-6 sm:pt-24">
       <div class="reveal">
         <span class="inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-300">
           <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]"></span>
@@ -321,21 +355,20 @@
       </h1>
 
       <p class="reveal mx-auto mt-6 max-w-2xl text-base leading-relaxed text-gray-400 sm:text-lg">
-        Единая точка входа к ведущим AI-моделям через Enterprise-прокси.
+        Единая точка входа к ведущим AI-моделям. Без VPN. Без зарубежных карт.
         Один API-ключ — полный доступ к Claude, Gemini, GPT-4o и DeepSeek.
-        Прозрачная статистика, мгновенная проверка баланса, OpenAI-совместимый формат.
       </p>
 
       <div class="reveal mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <a id="vk-link" href="https://vk.ru/club244159671" target="_blank" rel="noopener"
-           class="btn btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-[15px] font-semibold text-white sm:w-auto">
+           class="vk-link btn btn-primary flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-[15px] font-semibold text-white sm:w-auto">
           Получить доступ
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12l-7.5 7.5M21 12H3"/></svg>
         </a>
-        <a href="#dashboard"
+        <button type="button" onclick="showPanel('dashboard')"
            class="btn btn-ghost flex w-full items-center justify-center gap-2 rounded-xl px-8 py-3.5 text-[15px] font-semibold text-gray-200 sm:w-auto">
           Проверить баланс
-        </a>
+        </button>
       </div>
 
       <!-- Модели -->
@@ -359,7 +392,7 @@
     </section>
 
     <!-- ЖИВАЯ СТАТИСТИКА -->
-    <section class="mx-auto max-w-5xl px-4 pb-6 sm:px-6">
+    <section id="stats" data-panel="stats" class="tab-panel hidden mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       <div class="glass glass-glow reveal px-5 py-5 sm:px-8">
         <div class="mb-4 flex items-center justify-between">
           <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gray-500">Статистика шлюза</p>
@@ -389,7 +422,7 @@
     </section>
 
     <!-- ЛИЧНЫЙ КАБИНЕТ -->
-    <section id="dashboard" class="mx-auto max-w-5xl scroll-mt-20 px-4 pb-24 sm:px-6">
+    <section id="dashboard" data-panel="dashboard" class="tab-panel hidden mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       <div class="glass glass-glow reveal p-5 sm:p-8">
 
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
@@ -409,9 +442,12 @@
             <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
               <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
             </span>
-            <input id="key-input" type="text" spellcheck="false" autocomplete="off"
+            <input id="key-input" type="password" spellcheck="false" autocomplete="off"
                    placeholder="sk-aikeys-..."
-                   class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-gray-600" />
+                   class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-12 text-sm text-white placeholder:text-gray-600" />
+            <button id="toggle-key" type="button" title="Показать / скрыть ключ"
+                    class="eye-btn absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-gray-500">
+            </button>
           </div>
           <button id="check-btn" type="button"
                   class="btn btn-primary flex items-center justify-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-white sm:min-w-[150px]">
@@ -420,17 +456,17 @@
           </button>
         </div>
 
-        <!-- Копирование -->
+        <!-- Base URL + копирование -->
         <div class="mt-3 flex flex-col gap-2 sm:flex-row">
-          <button id="copy-url-btn" type="button"
-                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:flex-1">
-            <svg class="h-4 w-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244"/></svg>
-            Копировать URL
-          </button>
+          <div class="flex flex-1 gap-2">
+            <input id="base-url" readonly spellcheck="false"
+                   class="input font-mono-g w-full flex-1 rounded-xl px-4 py-2.5 text-xs text-gray-400" />
+            <button id="copy-url-btn" type="button" title="Копировать URL"
+                    class="btn btn-ghost rounded-xl px-3.5 py-2.5 text-[13px] font-medium text-gray-300">📋</button>
+          </div>
           <button id="copy-key-btn" type="button"
-                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:flex-1">
-            <svg class="h-4 w-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184"/></svg>
-            Копировать Ключ
+                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:min-w-[190px]">
+            📋 Копировать Ключ
           </button>
         </div>
 
@@ -501,7 +537,7 @@
     </section>
 
     <!-- ПЕСОЧНИЦА -->
-    <section id="playground" class="mx-auto max-w-5xl scroll-mt-20 px-4 pb-24 sm:px-6">
+    <section id="playground" data-panel="playground" class="tab-panel hidden mx-auto max-w-5xl px-4 pb-24 pt-6 sm:px-6">
       <div class="glass glass-glow reveal p-5 sm:p-8">
         <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -519,7 +555,10 @@
           </span>
           <input id="chat-key" type="password" spellcheck="false" autocomplete="off"
                  placeholder="sk-aikeys-..."
-                 class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-gray-600" />
+                 class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-12 text-sm text-white placeholder:text-gray-600" />
+          <button id="toggle-chat-key" type="button" title="Показать / скрыть ключ"
+                  class="eye-btn absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-gray-500">
+          </button>
         </div>
 
         <div id="chat-window" class="mt-4 flex h-[380px] flex-col gap-3 overflow-y-auto rounded-xl border border-white/8 bg-white/[.03] p-4">
@@ -561,6 +600,9 @@
     const API_BASE = 'https://radis-76-my-api-gateway.hf.space';
     const API_URL_FOR_CLIENT = API_BASE + '/v1'; // базовый URL для OpenAI-совместимых клиентов
     const VK_URL = 'https://vk.ru/club244159671';
+    const MSG_WAKE = 'Сервер просыпается, подождите 30 секунд';
+    const EYE_ON = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
+    const EYE_OFF = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>';
 
     /* ====== DOM ====== */
     const $ = (id) => document.getElementById(id);
@@ -574,7 +616,28 @@
     const historyEmpty = $('history-empty');
 
     $('year').textContent = new Date().getFullYear();
-    $('vk-link').href = VK_URL;
+    document.querySelectorAll('.vk-link').forEach((a) => { a.href = VK_URL; });
+    $('base-url').value = API_URL_FOR_CLIENT;
+
+    /* ====== fetch с таймаутом ====== */
+    function fetchT(url, opts = {}, ms = 30000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    }
+
+    /* ====== Показать / скрыть ключ ====== */
+    function bindEye(btnId, inputId) {
+      const btn = $(btnId);
+      const input = $(inputId);
+      if (!btn || !input) return;
+      btn.innerHTML = EYE_ON;
+      btn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.innerHTML = show ? EYE_OFF : EYE_ON;
+      });
+    }
 
     /* ====== Утилиты ====== */
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -745,7 +808,7 @@
 
       setLoading(true);
       try {
-        const resp = await fetch(API_BASE + '/api/check?key=' + encodeURIComponent(key), {
+        const resp = await fetchT(API_BASE + '/api/check?key=' + encodeURIComponent(key), {
           method: 'GET',
           headers: { 'Accept': 'application/json' },
         });
@@ -764,6 +827,7 @@
           try { localStorage.setItem('aikeys_key', key); } catch {}
           showMessage('success', 'Ключ действителен');
           renderBalance(data);
+          showToast('Баланс загружен');
           return;
         }
         if (resp.status === 401 || resp.status === 403) {
@@ -774,9 +838,13 @@
           showMessage('limit', 'Лимит токенов исчерпан. Обратитесь к администратору');
           return;
         }
-        showMessage('unavailable', 'Сервер временно недоступен. Подождите 30 секунд (идет пробуждение сервера)');
+        showMessage('unavailable', MSG_WAKE);
       } catch (err) {
-        showMessage('unavailable', 'Сервер временно недоступен. Подождите 30 секунд (идет пробуждение сервера)');
+        if (err && err.name === 'AbortError') {
+          showMessage('unavailable', MSG_WAKE);
+        } else {
+          showMessage('error', 'Ошибка сети. Проверьте подключение');
+        }
       } finally {
         setLoading(false);
       }
@@ -834,6 +902,7 @@
     const chatInput = $('chat-input');
     const chatSend = $('chat-send');
     const chatKey = $('chat-key');
+    let chatSendDefault = null;
 
     try {
       const savedKey = localStorage.getItem('aikeys_key');
@@ -882,11 +951,13 @@
 
       chatBubble('user', text);
       chatInput.value = '';
+      if (!chatSendDefault) chatSendDefault = chatSend.innerHTML;
       chatSend.disabled = true;
       chatSend.classList.add('opacity-70');
+      chatSend.innerHTML = '<span class="spinner"></span>';
       showTyping();
       try {
-        const resp = await fetch(API_BASE + '/v1/chat/completions', {
+        const resp = await fetchT(API_BASE + '/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': 'Bearer ' + key,
@@ -907,14 +978,19 @@
         }
         if (resp.status === 401) chatBubble('error', 'Ключ недействителен или заблокирован (401)');
         else if (resp.status === 429) chatBubble('error', 'Лимит токенов исчерпан. Обратитесь к администратору (429)');
-        else if (resp.status === 502 || resp.status === 503) chatBubble('error', 'Сервер временно недоступен. Подождите 30 секунд — идет пробуждение сервера (' + resp.status + ')');
+        else if (resp.status === 502 || resp.status === 503) chatBubble('error', MSG_WAKE + ' (' + resp.status + ')');
         else chatBubble('error', 'Ошибка сети. Проверьте подключение (' + resp.status + ')');
       } catch (err) {
-        chatBubble('error', 'Ошибка сети. Проверьте подключение');
+        if (err && err.name === 'AbortError') {
+          chatBubble('error', MSG_WAKE);
+        } else {
+          chatBubble('error', 'Ошибка сети. Проверьте подключение');
+        }
       } finally {
         hideTyping();
         chatSend.disabled = false;
         chatSend.classList.remove('opacity-70');
+        if (chatSendDefault) chatSend.innerHTML = chatSendDefault;
       }
     }
 
@@ -922,6 +998,22 @@
     chatInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
     });
+
+    /* ====== Табы ====== */
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function showPanel(name) {
+      tabPanels.forEach((p) => { p.classList.toggle('hidden', p.dataset.panel !== name); });
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.panel === name));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (name === 'stats') loadStats();
+    }
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => showPanel(b.dataset.panel));
+    });
+
+    /* ====== Глазки ====== */
+    bindEye('toggle-key', 'key-input');
+    bindEye('toggle-chat-key', 'chat-key');
 
     /* Появление секций при скролле */
     const io = new IntersectionObserver((entries) => {
