@@ -517,6 +517,9 @@
     .fab:hover { color: #fff; border-color: rgba(124,58,237,.6); box-shadow: 0 0 18px rgba(124,58,237,.4); }
     #scroll-top { opacity: 0; visibility: hidden; transform: translateY(10px); transition: all .3s ease; }
     #scroll-top.show { opacity: 1; visibility: visible; transform: none; }
+    #support-modal { display: none; }
+    #support-modal.open { display: flex; }
+    .support-fab { font-size: 1.15rem; }
     .palette-item { display: block; width: 100%; text-align: left; padding: .6rem .8rem; border-radius: .6rem; font-size: .85rem; color: #CBD5E1; transition: background .2s; }
     .palette-item:hover, .palette-item.sel { background: rgba(124,58,237,.18); color: #fff; }
 
@@ -1259,7 +1262,37 @@
   </div>
 
   <!-- Тосты -->
-  <div id="toasts" class="fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-2"></div>
+  <div id="toasts" class="fixed bottom-20 right-4 z-[60] flex flex-col items-end gap-2"></div>
+
+  <!-- Поддержка -->
+  <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+    <button id="support-fab" type="button" class="fab support-fab" title="Поддержка: написать в ВК">💬</button>
+  </div>
+
+  <div id="support-modal" class="fixed inset-0 z-[70] items-center justify-center p-4">
+    <div id="support-overlay" class="absolute inset-0 bg-black/70"></div>
+    <div class="glass modal-card relative z-10 w-full max-w-lg p-6">
+      <button id="support-close" type="button" title="Закрыть" class="eye-btn absolute right-3 top-3 rounded-lg p-1.5 text-gray-500">✕</button>
+      <h3 class="text-lg font-bold text-white">💬 Нужна помощь?</h3>
+      <p class="mt-1 text-sm text-gray-400">Опишите проблему — сообщение уйдёт в сообщество ВК, ответим в личных сообщениях.</p>
+      <label class="mt-5 block text-[11px] font-semibold uppercase tracking-wider text-gray-500" for="support-topic">Тема</label>
+      <select id="support-topic" class="input mt-1.5 w-full rounded-xl px-3 py-2.5 text-sm text-gray-300">
+        <option>Не работает ключ</option>
+        <option>Вопрос по оплате</option>
+        <option>Ошибка сервера</option>
+        <option>Другое</option>
+      </select>
+      <label class="mt-4 block text-[11px] font-semibold uppercase tracking-wider text-gray-500" for="support-text">Описание проблемы</label>
+      <textarea id="support-text" rows="4" spellcheck="true" placeholder="Что произошло? Что вы уже пробовали?"
+                class="input mt-1.5 w-full resize-none rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-gray-600"></textarea>
+      <p id="support-key-note" class="mt-2 hidden text-[11px] text-cyan-300/80">🔑 Ключ из кабинета будет приложен к сообщению автоматически</p>
+      <button id="support-send" type="button"
+              class="btn btn-primary mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white">
+        Отправить в ВК
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+      </button>
+    </div>
+  </div>
 
   <!-- Модальное окно -->
   <div id="modal" class="fixed inset-0 z-[70] items-center justify-center p-4">
@@ -1286,6 +1319,7 @@
       var STATS_INTERVAL_MS = CFG.STATS_INTERVAL_MS || 30000;
       var SOUND_DEFAULT = CFG.SOUND_DEFAULT !== undefined ? CFG.SOUND_DEFAULT : false;
       var VK_URL = CFG.VK_URL || "https://vk.ru/club244159671";
+      var VK_ME_URL = "https://vk.me/club244159671";
       var TG_URL = CFG.TELEGRAM_URL || "https://t.me/";
       var SITE_URL = CFG.SITE_URL || "https://licey37-nk.github.io/ai-keys-gateway/";
 
@@ -2669,6 +2703,25 @@
       }
       function closeModal() { $("modal").classList.remove("open"); }
 
+      // ---------- Поддержка ----------
+      function openSupport() {
+        var hasKey = ($("key-input").value || "").trim().length > 0;
+        $("support-key-note").classList.toggle("hidden", !hasKey);
+        $("support-modal").classList.add("open");
+        setTimeout(function () { $("support-text").focus({ preventScroll: true }); }, 150);
+      }
+      function closeSupport() { $("support-modal").classList.remove("open"); }
+      function sendSupport() {
+        var topic = $("support-topic").value;
+        var text = ($("support-text").value || "").trim();
+        if (!text) { showToast("Опишите проблему — иначе нам нечем помочь", false); return; }
+        var key = ($("key-input").value || "").trim();
+        var msg = "Тема: " + topic + ". Проблема: " + text + (key ? ". Мой ключ: " + key : "");
+        window.open(VK_ME_URL + "?message=" + encodeURIComponent(msg), "_blank", "noopener");
+        closeSupport();
+        showToast("Открываем чат ВК — сообщение уже готово", true);
+      }
+
       function openShare() {
         var shareData = { title: "AI Keys Gateway", text: "Единая точка входа к ведущим AI-моделям. Без VPN. Без зарубежных карт.", url: SITE_URL };
         if (navigator.share) {
@@ -2830,7 +2883,14 @@
           setTimeout(function () { if (icon) icon.classList.remove("spinning"); }, 1200);
         });
 
-        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") { closeModal(); closeSupport(); }
+        });
+
+        $("support-fab").addEventListener("click", openSupport);
+        $("support-close").addEventListener("click", closeSupport);
+        $("support-overlay").addEventListener("click", closeSupport);
+        $("support-send").addEventListener("click", sendSupport);
 
         var initial = (location.hash || "").replace("#", "");
         showPanel(CRUMB_NAMES[initial] ? initial : "home");
