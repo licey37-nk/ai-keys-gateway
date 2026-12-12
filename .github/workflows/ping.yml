@@ -1,0 +1,15 @@
+name: Keep Gateway Alive
+
+on:
+  schedule:
+    - cron: '*/14 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping API
+        run: |
+          curl -s https://radis-76-my-api-gateway.hf.space/v1/models > /dev/null
+          echo "Ping sent"
