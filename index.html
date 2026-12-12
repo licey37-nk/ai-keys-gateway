@@ -657,7 +657,53 @@
       resultBox.classList.add('fade-in');
     }
 
-    /* ====== Проверка ключа ====== */
+    /* ====== Отрисовка: ключ валиден, но данных баланса нет ====== */
+    function renderValidOnly(models, exhausted) {
+      $('stat-limit').textContent = '—';
+      $('stat-remaining').textContent = '—';
+      $('stat-used').textContent = '—';
+
+      const fill = $('progress-fill');
+      const label = $('progress-label');
+      fill.style.width = exhausted ? '100%' : '0%';
+      fill.classList.toggle('low', !!exhausted);
+      fill.classList.toggle('ok', !exhausted);
+      label.textContent = exhausted ? 'Лимит исчерпан' : 'Данные баланса недоступны';
+
+      const modelsList = $('key-models-list');
+      if (models.length) {
+        modelsList.innerHTML = models.map((m) =>
+          '<span class="chip rounded-full px-3 py-1 font-mono-g text-xs text-gray-200">' + esc(m) + '</span>'
+        ).join('');
+        $('key-models').classList.remove('hidden');
+      } else {
+        $('key-models').classList.add('hidden');
+      }
+
+      historyBody.innerHTML = '';
+      historyEmpty.textContent = 'История запросов появится после подключения эндпоинта /api/check';
+      historyEmpty.classList.remove('hidden');
+
+      resultBox.classList.remove('hidden');
+      resultBox.classList.add('fade-in');
+    }
+
+    /* ====== Обогащение: опциональный эндпоинт /api/check (баланс, история) ====== */
+    async function tryCheckEndpoint(key) {
+      try {
+        const r = await fetch(CHECK_URL + '?key=' + encodeURIComponent(key), {
+          method: 'GET',
+          headers: { 'Accept': 'application/json' },
+        });
+        if (!r.ok) return null;
+        const data = await r.json();
+        const res = normalize(data);
+        if (res && !res.invalid) return res;
+      } catch {}
+      return null;
+    }
+
+    /* ====== Проверка ключа: GET /v1/models с Authorization: Bearer ====== */
     async function checkKey() {
       const key = keyInput.value.trim();
       hideMessage();
@@ -665,9 +711,9 @@
 
       setLoading(true);
       try {
-        const resp = await fetch(CHECK_URL + '?key=' + encodeURIComponent(key), {
+        const resp = await fetch(API_BASE + '/v1/models', {
           method: 'GET',
-          headers: { 'Accept': 'application/json' },
+          headers: { 'Accept': 'application/json', 'Authorization': 'Bearer ' + key },
         });
 
         if (resp.status === 401 || resp.status === 403) {
@@ -675,7 +721,8 @@
           return;
         }
         if (resp.status === 429) {
-          showMessage('error', 'Слишком много запросов. Попробуйте через минуту.');
+          showMessage('error', 'Лимит токенов для этого ключа исчерпан. Получите доступ во ВКонтакте.');
+          renderValidOnly([], true);
           return;
         }
         if (!resp.ok) {
@@ -683,18 +730,24 @@
           return;
         }
 
-        const data = await resp.json();
-        const res = normalize(data);
-        if (!res) {
-          showMessage('error', 'Некорректный формат ответа сервера.');
-          return;
-        }
-        if (res.invalid) {
-          showMessage('error', 'Ключ недействителен. Получите доступ во ВКонтакте.');
-          return;
-        }
+        let models = [];
+        try {
+          const data = await resp.json();
+          if (Array.isArray(data.data)) {
+            models = data.data.map((m) => typeof m === 'string' ? m : String(m.id || '')).filter(Boolean);
+          }
+        } catch {}
+
         try { localStorage.setItem('aikeys_key', key); } catch {}
-        render(res);
+
+        const enriched = await tryCheckEndpoint(key);
+        if (enriched) {
+          hideMessage();
+          render(enriched);
+        } else {
+          showMessage('warn', 'Ключ активен ✅ Баланс и история будут отображаться после подключения эндпоинта /api/check.');
+          renderValidOnly(models, false);
+        }
       } catch (err) {
         if (err instanceof TypeError) {
           showMessage('error', 'Не удалось связаться с сервером. Проверьте подключение или CORS-настройки бэкенда.');
