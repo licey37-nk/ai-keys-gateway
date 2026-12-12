@@ -515,30 +515,25 @@ def gpu_check():
 demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
 
-# Обслуживаем одно объединённое приложение (API-роуты + админка Gradio) напрямую
-# через uvicorn. demo.launch() здесь не используется: он поднимает собственное
-# внутреннее приложение без наших API-роутов и жёстко конфликтует за порт 7860,
-# который на HF занят до старта приложения. Порт ждём в цикле — если старый
-# экземпляр ещё держит 7860, новый стартует, как только он освободится.
-def _wait_for_port(port: int, timeout: int = 600) -> None:
-    import socket
-    import time
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        s = socket.socket()
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            s.bind(("0.0.0.0", port))
-            s.close()
-            return
-        except OSError:
-            s.close()
-            print(f"[INIT] port {port} is busy, retrying in 3s...")
-            time.sleep(3)
-    raise RuntimeError(f"port {port} is still busy after {timeout}s")
-
+# demo.launch() обязателен: patched start_server пакета spaces отправляет
+# ZeroGPU startup-report ДО привязки порта. Порт 7860 на HF может быть временно
+# занят (перезапуск/пересборка) — тогда просто повторяем launch, пока порт не
+# освободится. GRADIO_NUM_PORTS на Space = 1, запасных портов нет.
 if __name__ == "__main__":
-    import uvicorn
+    import time
 
-    _wait_for_port(int(os.environ.get("GRADIO_SERVER_PORT", "7860")))
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")), log_level="warning")
+    deadline = time.time() + 480
+    while True:
+        try:
+            demo.launch(
+                server_name="0.0.0.0",
+                server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
+                show_error=True,
+                ssr_mode=False
+            )
+            break
+        except OSError as e:
+            if "port" not in str(e).lower() or time.time() > deadline:
+                raise
+            print(f"[INIT] launch failed ({e}); retrying in 5s...")
+            time.sleep(5)
