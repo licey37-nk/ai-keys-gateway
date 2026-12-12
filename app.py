@@ -181,7 +181,8 @@ async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
         "limit": int(sk["limit"]),
         "used": int(sk["used"]),
         "model": sk.get("model", "all"),
-        "active": sk.get("active", True)
+        "active": sk.get("active", True),
+        "created": sk.get("created", "")
     }
 
 # Эндпоинт для живой статистики на сайте

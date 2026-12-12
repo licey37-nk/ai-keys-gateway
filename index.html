@@ -224,7 +224,13 @@
       overflow: hidden;
     }
     .progress-fill.ok { background: linear-gradient(90deg, #10B981, #34D399); box-shadow: 0 0 16px rgba(16,185,129,.55); }
+    .progress-fill.mid { background: linear-gradient(90deg, #F59E0B, #FBBF24); box-shadow: 0 0 16px rgba(245,158,11,.5); }
     .progress-fill.low { background: linear-gradient(90deg, #EF4444, #F87171); box-shadow: 0 0 16px rgba(239,68,68,.55); }
+    .progress-fill.alarm { animation: alarmPulse 1s ease-in-out infinite; }
+    @keyframes alarmPulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(239,68,68,.5); }
+      50% { box-shadow: 0 0 26px rgba(239,68,68,.95), 0 0 44px rgba(239,68,68,.5); }
+    }
     .progress-fill::after {
       content: "";
       position: absolute;
@@ -481,6 +487,8 @@
     .flip-inner { position: relative; transition: transform .6s cubic-bezier(.22,1,.36,1); transform-style: preserve-3d; }
     .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
     .flip-front, .flip-back { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-front { transition: transform .3s ease, box-shadow .3s ease; }
+    .flip-card:hover .flip-front { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
     .flip-back { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; align-items: center; }
 
     /* ---------- Мигание / свечение / пульс поля ---------- */
@@ -673,7 +681,7 @@
       </div>
 
       <!-- FAQ -->
-      <div class="reveal mt-16 text-left">
+      <div id="faq" class="reveal mt-16 scroll-mt-32 text-left">
         <p class="text-center text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Частые вопросы</p>
         <div class="mx-auto mt-6 max-w-2xl">
           <details class="faq"><summary>Где взять API-ключ?</summary><p>Ключи выдаёт администратор в нашей группе ВКонтакте — нажмите «Получить доступ» в шапке сайта.</p></details>
@@ -714,7 +722,7 @@
               </span>
               <input id="key-input" type="password" spellcheck="false" autocomplete="off"
                      placeholder="sk-aikeys-..."
-                     class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-24 text-sm text-white placeholder:text-gray-600" />
+                     class="input font-mono-g w-full rounded-xl py-4 pl-12 pr-24 text-[15px] text-white placeholder:text-gray-600 sm:text-base" />
               <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
                 <button id="clear-key" type="button" title="Очистить" class="eye-btn rounded-lg p-1.5 text-gray-500">✕</button>
                 <button id="paste-key" type="button" title="Вставить из буфера обмена"
@@ -733,6 +741,8 @@
             <span id="check-label">Проверить</span>
           </button>
         </div>
+
+        <p id="check-status" class="mt-2 hidden text-xs text-gray-400"></p>
 
         <!-- Base URL + копирование -->
         <div class="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -779,9 +789,13 @@
           <div id="balance-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div class="flip-card" title="Нажмите, чтобы перевернуть">
               <div class="flip-inner">
-                <div class="flip-front rounded-2xl border border-emerald-500/15 bg-emerald-500/[.05] p-4">
-                  <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">🟢 Остаток</p>
+                <div class="flip-front rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-emerald-500/[.07] to-emerald-500/[.03] p-4">
+                  <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300/70">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+                    Остаток
+                  </p>
                   <p id="stat-remaining" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                  <p class="mt-0.5 text-[10px] text-gray-500">токенов доступно</p>
                 </div>
                 <div class="flip-back rounded-2xl border border-emerald-500/15 bg-emerald-500/[.05]">
                   <p id="back-remaining" class="px-4 text-xs leading-relaxed text-emerald-200/80">—</p>
@@ -790,9 +804,13 @@
             </div>
             <div class="flip-card" title="Нажмите, чтобы перевернуть">
               <div class="flip-inner">
-                <div class="flip-front rounded-2xl border border-amber-500/15 bg-amber-500/[.05] p-4">
-                  <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-300/70">🟡 Использовано</p>
+                <div class="flip-front rounded-2xl border border-amber-500/15 bg-gradient-to-br from-amber-500/[.07] to-amber-500/[.03] p-4">
+                  <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-300/70">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z"/></svg>
+                    Использовано
+                  </p>
                   <p id="stat-used" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                  <p class="mt-0.5 text-[10px] text-gray-500">токенов сгорело</p>
                 </div>
                 <div class="flip-back rounded-2xl border border-amber-500/15 bg-amber-500/[.05]">
                   <p id="back-used" class="px-4 text-xs leading-relaxed text-amber-200/80">—</p>
@@ -801,9 +819,13 @@
             </div>
             <div class="flip-card" title="Нажмите, чтобы перевернуть">
               <div class="flip-inner">
-                <div class="flip-front rounded-2xl border border-sky-500/15 bg-sky-500/[.05] p-4">
-                  <p class="text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">🔵 Лимит</p>
+                <div class="flip-front rounded-2xl border border-sky-500/15 bg-gradient-to-br from-sky-500/[.07] to-sky-500/[.03] p-4">
+                  <p class="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-300/70">
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+                    Лимит
+                  </p>
                   <p id="stat-limit" class="font-mono-g mt-1.5 text-xl font-bold text-white sm:text-2xl">—</p>
+                  <p class="mt-0.5 text-[10px] text-gray-500">токенов всего</p>
                 </div>
                 <div class="flip-back rounded-2xl border border-sky-500/15 bg-sky-500/[.05]">
                   <p id="back-limit" class="px-4 text-xs leading-relaxed text-sky-200/80">—</p>
@@ -812,17 +834,36 @@
             </div>
           </div>
 
-          <!-- Прогресс-бар с тултипом -->
+          <!-- Прогресс-бар с тултипом и делениями -->
           <div class="mt-5">
             <div class="mb-2 flex items-center justify-between text-xs">
-              <span class="text-gray-400">Остаток токенов</span>
+              <span class="flex items-center gap-1.5 text-gray-400">
+                <svg id="bar-bolt" class="hidden h-3.5 w-3.5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+                <span title="Доля неиспользованных токенов">Остаток токенов</span>
+              </span>
               <span id="progress-label" class="font-mono-g font-semibold text-gray-200">—</span>
             </div>
-            <span id="progress-tip" class="tip-wrap block" data-tip="">
-              <div class="progress-track h-3.5">
+            <span id="progress-tip" class="tip-wrap block cursor-pointer" data-tip="">
+              <div class="progress-track relative h-5">
                 <div id="progress-fill" class="progress-fill ok" style="width:0%"></div>
+                <div id="bar-label" class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-[11px] font-semibold text-white/95">—</div>
               </div>
             </span>
+            <div class="mt-1 flex justify-between font-mono-g text-[10px] text-gray-600">
+              <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <p id="key-created" class="hidden text-xs text-gray-400">📅 Ключ создан: <span id="key-created-val" class="font-mono-g text-gray-300"></span></p>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <a href="#" class="vk-link btn btn-ghost flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-medium text-gray-300">
+              💎 Пополнить баланс
+            </a>
+            <button id="share-check-btn" type="button" class="btn btn-ghost rounded-xl px-4 py-2 text-xs font-medium text-gray-300">🔗 Поделиться</button>
+            <button type="button" onclick="openModal('docs')" class="btn btn-ghost rounded-xl px-4 py-2 text-xs font-medium text-gray-300">📖 Как настроить?</button>
           </div>
 
           <div id="after-success" class="mt-5 hidden">
@@ -863,11 +904,19 @@
           </div>
         </div>
 
-        <!-- Мини-история проверок -->
-        <div id="checks-history" class="mt-6 hidden">
-          <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-500">Последние проверки</p>
-          <div id="checks-list" class="space-y-1.5"></div>
-        </div>
+        <!-- История проверок (аккордеон) -->
+        <details class="faq mt-6" id="checks-details">
+          <summary>🕘 История проверок <span id="checks-count" class="ml-1 text-[11px] font-normal text-gray-500"></span></summary>
+          <div class="pt-1">
+            <div class="mb-2 flex flex-wrap items-center gap-4 text-xs text-gray-500">
+              <label class="flex items-center gap-1.5" title="Показать только успешные проверки"><input id="checks-filter-ok" type="checkbox" class="accent-violet-500" /> только успешные</label>
+              <button id="checks-export" type="button" class="text-cyan-300 transition hover:text-cyan-200">⬇ Экспорт CSV</button>
+              <button id="checks-clear" type="button" class="text-red-300 transition hover:text-red-200">🗑 Очистить</button>
+            </div>
+            <div id="checks-list" class="space-y-1.5"></div>
+            <p id="checks-total" class="mt-2 text-[11px] text-gray-600"></p>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -1149,6 +1198,14 @@
       }
 
       // ---------- Сообщение-плашка ----------
+      function gotoFaq() {
+        showPanel("home");
+        setTimeout(function () {
+          var f = document.getElementById("faq");
+          if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 250);
+      }
+
       function showMessage(kind, text, retryFn) {
         var m = $("message");
         var styles = {
@@ -1156,16 +1213,23 @@
           warn: "border-amber-500/30 bg-amber-500/10 text-amber-300",
           info: "border-cyan-500/30 bg-cyan-500/10 text-cyan-300"
         };
-        m.className = "mt-4 rounded-xl border px-4 py-3 text-sm " + (styles[kind] || styles.info);
+        m.className = "mt-4 rounded-xl border px-5 py-4 text-[15px] " + (styles[kind] || styles.info);
         m.innerHTML = "";
         var span = document.createElement("span");
         span.textContent = text;
         m.appendChild(span);
+        m.appendChild(document.createTextNode(" "));
+        var faq = document.createElement("button");
+        faq.type = "button";
+        faq.className = "rounded-lg border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium text-white transition hover:bg-white/10";
+        faq.textContent = "Что делать?";
+        faq.addEventListener("click", gotoFaq);
+        m.appendChild(faq);
         if (retryFn) {
           m.appendChild(document.createTextNode(" "));
           var b = document.createElement("button");
           b.type = "button";
-          b.className = "ml-2 rounded-lg border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium text-white transition hover:bg-white/10";
+          b.className = "rounded-lg border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium text-white transition hover:bg-white/10";
           b.textContent = "↻ Повторить";
           b.addEventListener("click", retryFn);
           m.appendChild(b);
@@ -1308,6 +1372,12 @@
           if (name !== "home") parts.push(CRUMB_NAMES[name] || name);
           crumbs.textContent = parts.join(" › ");
         }
+        if (name === "dashboard" && window.matchMedia("(pointer: fine)").matches) {
+          setTimeout(function () {
+            var ki = $("key-input");
+            if (ki && !ki.value) ki.focus({ preventScroll: true });
+          }, 300);
+        }
         try { location.hash = name === "home" ? "" : name; } catch (e) {}
         if (name !== "home") {
           setTimeout(function () {
@@ -1323,9 +1393,13 @@
       function renderBalance(data) {
         clearResult();
         $("result").classList.remove("hidden");
+        renderBalance._last = data;
         animateNumber($("stat-remaining"), data.remaining || 0);
         animateNumber($("stat-used"), data.used || 0);
         animateNumber($("stat-limit"), data.limit || 0);
+        $("stat-remaining").title = fmt(data.remaining) + " токенов";
+        $("stat-used").title = fmt(data.used) + " токенов";
+        $("stat-limit").title = fmt(data.limit) + " токенов";
 
         var pill = $("key-status-pill");
         if (data.active === false) { pill.className = "status-pill status-err"; pill.textContent = "⛔ Заблокирован"; }
@@ -1338,13 +1412,25 @@
 
         var pct = data.limit > 0 ? Math.round((data.remaining / data.limit) * 100) : 0;
         var fill = $("progress-fill");
-        fill.className = "progress-fill " + (pct > 20 ? "ok" : "low");
-        $("progress-label").textContent = "Остаток: " + pct + "%";
+        fill.className = "progress-fill " + (pct > 50 ? "ok" : (pct >= 20 ? "mid" : "low"));
+        if (pct < 10) fill.classList.add("alarm");
+        $("progress-label").textContent = pct + "% осталось";
+        var barLabel = $("bar-label");
+        barLabel.textContent = pct + "% осталось";
+        var bolt = $("bar-bolt");
+        bolt.classList.toggle("hidden", pct <= 50);
         var tip = $("progress-tip");
-        tip.setAttribute("data-tip", fmt(data.remaining) + " из " + fmt(data.limit) + " токенов");
+        tip.setAttribute("data-tip", fmt(data.remaining) + " из " + fmt(data.limit) + " · использовано " + fmt(data.used));
         requestAnimationFrame(function () {
           requestAnimationFrame(function () { fill.style.width = pct + "%"; });
         });
+
+        if (data.created) {
+          $("key-created").classList.remove("hidden");
+          $("key-created-val").textContent = String(data.created).slice(0, 10);
+        } else {
+          $("key-created").classList.add("hidden");
+        }
 
         confetti();
         if (navigator.vibrate) { try { navigator.vibrate([20, 40, 20]); } catch (e) {} }
@@ -1405,29 +1491,89 @@
       }
       function renderChecks() {
         var checks = loadChecks();
-        var wrap = $("checks-history");
         var list = $("checks-list");
         list.innerHTML = "";
-        if (!checks.length) { wrap.classList.add("hidden"); return; }
-        wrap.classList.remove("hidden");
-        checks.slice(0, 5).forEach(function (c) {
+        var filterOk = $("checks-filter-ok") && $("checks-filter-ok").checked;
+        var shown = checks.slice(-5).reverse().filter(function (c) { return !filterOk || c.ok; });
+        if (!shown.length) {
+          var empty = document.createElement("p");
+          empty.className = "py-2 text-xs text-gray-600";
+          empty.textContent = "Пока нет проверок";
+          list.appendChild(empty);
+          $("checks-count").textContent = "";
+          $("checks-total").textContent = "Всего проверок за всё время: " + getChecksTotal();
+          return;
+        }
+        $("checks-count").textContent = "(" + shown.length + ")";
+        shown.forEach(function (c) {
           var row = document.createElement("div");
-          row.className = "flex items-center justify-between rounded-lg border border-white/5 bg-white/[.03] px-3 py-2 text-xs";
+          row.className = "flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[.03] px-3 py-2 text-xs transition hover:border-violet-500/30 hover:bg-white/[.06]";
+          row.title = "Нажмите, чтобы подставить этот ключ и проверить";
           var left = document.createElement("span");
           left.className = "font-mono-g text-gray-400";
           left.textContent = maskKey(c.key);
+          var mid = document.createElement("span");
+          mid.className = "text-gray-600";
+          var d = new Date(c.ts || Date.now());
+          mid.textContent = ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
           var right = document.createElement("span");
           right.className = c.ok ? "text-emerald-400" : "text-red-400";
-          right.textContent = (c.ok ? "✓ " : "✕ ") + c.note;
-          row.appendChild(left); row.appendChild(right);
+          right.textContent = (c.ok ? "✓ " : "✕ ") + c.note + (c.ok && c.remaining !== undefined ? " · " + fmt(c.remaining) : "");
+          row.appendChild(left);
+          row.appendChild(mid);
+          row.appendChild(right);
+          row.addEventListener("click", function () {
+            $("key-input").value = c.key;
+            showPanel("dashboard");
+            checkKey();
+          });
           list.appendChild(row);
         });
+        $("checks-total").textContent = "Всего проверок за всё время: " + getChecksTotal();
       }
-      function addCheck(key, ok, note) {
+      function getChecksTotal() {
+        try { return parseInt(localStorage.getItem("aikeys_checks_total") || "0", 10) || 0; } catch (e) { return 0; }
+      }
+      function exportChecksCSV() {
         var checks = loadChecks();
-        checks.push({ key: key, ok: ok, note: note, ts: Date.now() });
+        if (!checks.length) { showToast("История пуста", false); return; }
+        var rows = [["key", "date", "ok", "note", "remaining", "limit"]];
+        checks.forEach(function (c) {
+          rows.push([
+            c.key,
+            new Date(c.ts || Date.now()).toISOString(),
+            c.ok ? "1" : "0",
+            c.note || "",
+            c.remaining !== undefined ? c.remaining : "",
+            c.limit !== undefined ? c.limit : ""
+          ]);
+        });
+        var csv = rows.map(function (r) {
+          return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\n");
+        try {
+          var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "aikeys-checks.csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast("CSV скачан", true);
+        } catch (e) {
+          showToast("Не удалось экспортировать", false);
+        }
+      }
+      function addCheck(key, ok, note, extra) {
+        var checks = loadChecks();
+        var rec = { key: key, ok: ok, note: note, ts: Date.now() };
+        if (extra) { rec.remaining = extra.remaining; rec.limit = extra.limit; }
+        checks.push(rec);
         if (checks.length > 15) checks = checks.slice(-15);
-        try { localStorage.setItem("aikeys_checks", JSON.stringify(checks)); } catch (e) {}
+        try {
+          localStorage.setItem("aikeys_checks", JSON.stringify(checks));
+          localStorage.setItem("aikeys_checks_total", String(getChecksTotal() + 1));
+        } catch (e) {}
         renderChecks();
       }
 
@@ -1466,6 +1612,15 @@
           return;
         }
         checkKey._last = now;
+        checkKey._retried = false;
+
+        var statusLine = $("check-status");
+        statusLine.classList.add("hidden");
+        statusLine.textContent = "";
+        var slowTimer = setTimeout(function () {
+          statusLine.innerHTML = '<span class="spinner"></span> <span class="ml-1.5">Загрузка данных... ждём ответ сервера</span>';
+          statusLine.classList.remove("hidden");
+        }, 2500);
 
         setLoading(true);
         $("key-input").classList.add("input-loading");
@@ -1477,7 +1632,7 @@
               return res.json().then(function (data) {
                 renderBalance(data);
                 renderHistory(data.history || []);
-                addCheck(key, true, "успешно");
+                addCheck(key, true, "успешно", { remaining: data.remaining, limit: data.limit });
                 showToast("Баланс загружен", true);
               });
             }
@@ -1503,6 +1658,12 @@
             if (res.status === 502 || res.status === 503) {
               showMessage("warn", MSG_WAKE);
               addCheck(key, false, "сервер просыпается");
+              if (!checkKey._retried) {
+                checkKey._retried = true;
+                setTimeout(function () {
+                  if ($("key-input").value.trim() === key) checkKey();
+                }, 5000);
+              }
               return undefined;
             }
             showMessage("warn", MSG_WAKE);
@@ -1519,6 +1680,8 @@
             addCheck(key, false, "сеть");
           })
           .finally(function () {
+            clearTimeout(slowTimer);
+            statusLine.classList.add("hidden");
             setLoading(false);
             $("key-input").classList.remove("input-loading");
             $("balance-skeleton").classList.add("hidden");
@@ -1923,7 +2086,10 @@
         $("check-btn").addEventListener("click", checkKey);
         $("key-input").addEventListener("keydown", function (e) { if (e.key === "Enter") checkKey(); });
         $("key-input").addEventListener("input", function () {
+          var v = this.value.replace(/\s+/g, "");
+          if (v !== this.value) this.value = v;
           $("key-hint").classList.add("hidden");
+          hideMessage();
         });
 
         $("copy-url-btn").addEventListener("click", function () {
@@ -2019,6 +2185,18 @@
         $("chat-stop").addEventListener("click", stopChat);
         $("chat-key").addEventListener("change", loadChatModels);
         $("refresh-balance").addEventListener("click", function () { checkKey(); });
+        $("checks-filter-ok").addEventListener("change", renderChecks);
+        $("checks-clear").addEventListener("click", function () {
+          try { localStorage.removeItem("aikeys_checks"); } catch (e) {}
+          renderChecks();
+          showToast("История очищена", true);
+        });
+        $("checks-export").addEventListener("click", exportChecksCSV);
+        $("share-check-btn").addEventListener("click", openShare);
+        $("progress-tip").addEventListener("click", function () {
+          var lb = renderBalance._last;
+          if (lb) showToast(fmt(lb.remaining) + " из " + fmt(lb.limit) + " · использовано " + fmt(lb.used), true);
+        });
 
         document.querySelectorAll(".flip-card").forEach(function (fc) {
           fc.addEventListener("click", function () { fc.classList.toggle("flipped"); });
