@@ -2074,7 +2074,7 @@
           .catch(function (err) {
             console.error("checkKey network error:", err);
             var isAbort = err && err.name === "AbortError";
-            var isFetchFail = err && err.message && err.message.indexOf("Failed to fetch") !== -1;
+            var isFetchFail = err && err.name === "TypeError";
             if (isAbort) {
               showMessage("warn", MSG_WAKE, function () { checkKey(); });
               addCheck(key, false, "таймаут");
