@@ -206,6 +206,58 @@
       background: linear-gradient(135deg, #7C3AED, #0891B2);
       box-shadow: 0 4px 18px rgba(124,58,237,.4), 0 0 26px rgba(124,58,237,.35);
     }
+
+    /* ---------- Визуальный апгрейд: аврора, сетка, блики ---------- */
+    .aurora {
+      position: fixed;
+      inset: -25%;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        conic-gradient(from 180deg at 30% 20%, rgba(124,58,237,.09), transparent 40%),
+        conic-gradient(from 0deg at 75% 80%, rgba(6,182,212,.08), transparent 45%);
+      filter: blur(70px);
+      animation: aurora-spin 46s linear infinite;
+      will-change: transform;
+    }
+    @keyframes aurora-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .aurora { animation: none; } }
+
+    .grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+      background-size: 44px 44px;
+      -webkit-mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, #000 0%, transparent 72%);
+      mask-image: radial-gradient(ellipse 90% 65% at 50% 0%, #000 0%, transparent 72%);
+    }
+
+    .btn-primary { position: relative; overflow: hidden; }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -80%;
+      width: 50%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,.30), transparent);
+      transform: skewX(-20deg);
+      transition: left .55s ease;
+      pointer-events: none;
+    }
+    .btn-primary:hover::after { left: 135%; }
+
+    .glass.reveal.visible { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .3s ease, border-color .3s ease; }
+    .glass.reveal.visible:hover { transform: translateY(-4px); }
+
+    .popular-badge { animation: badge-pulse 2.4s ease-in-out infinite; }
+    @keyframes badge-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(124,58,237,.55), 0 4px 14px rgba(124,58,237,.4); }
+      50%      { box-shadow: 0 0 0 8px rgba(124,58,237,0), 0 4px 26px rgba(6,182,212,.5); }
+    }
+    @media (prefers-reduced-motion: reduce) { .popular-badge { animation: none; } }
     .eye-btn { transition: color .3s ease, background .3s ease; }
     .eye-btn:hover { color: var(--text) !important; background: rgba(255,255,255,.07); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -629,6 +681,8 @@
   <div class="blob blob-violet" aria-hidden="true"></div>
   <div class="blob blob-cyan" aria-hidden="true"></div>
   <div class="blob blob-center" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
 
   <!-- Навигация -->
   <header class="sticky top-0 z-50 border-b border-white/5 bg-[#090B10]/70 backdrop-blur-xl">
@@ -806,7 +860,7 @@
 
         <!-- СТАНДАРТ -->
         <div class="glass glass-glow reveal relative flex flex-col border-violet-500/40 p-6 md:-translate-y-2">
-          <span class="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-1 text-[11px] font-bold text-white shadow-lg shadow-violet-600/40">ПОПУЛЯРНЫЙ</span>
+          <span class="popular-badge absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-violet-600 to-cyan-500 px-4 py-1 text-[11px] font-bold text-white shadow-lg shadow-violet-600/40">ПОПУЛЯРНЫЙ</span>
           <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-300">Оптимальный</p>
           <p class="mt-3 text-3xl font-extrabold text-white">25 ₽</p>
           <p class="font-mono-g mt-1 text-xs text-gray-500">5 000 000 базовых токенов</p>
@@ -875,6 +929,11 @@
         </div>
 
         <p id="check-status" class="mt-2 hidden text-xs text-gray-400"></p>
+
+        <button id="diag-open" type="button"
+                class="mt-3 text-xs font-medium text-gray-500 underline decoration-dotted underline-offset-4 transition-colors hover:text-violet-300">
+          🔧 Не работает? Запустить диагностику
+        </button>
 
         <!-- Base URL + копирование -->
         <div class="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -1291,6 +1350,24 @@
         Отправить в ВК
         <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
       </button>
+    </div>
+  </div>
+
+  <!-- Диагностика подключения -->
+  <div id="diag-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4">
+    <div id="diag-overlay" class="absolute inset-0 bg-black/70"></div>
+    <div class="glass modal-card relative z-10 w-full max-w-lg p-6">
+      <button id="diag-close" type="button" title="Закрыть" class="eye-btn absolute right-3 top-3 rounded-lg p-1.5 text-gray-500">✕</button>
+      <h3 class="text-lg font-bold text-white">🔧 Диагностика подключения</h3>
+      <p class="mt-1 text-sm text-gray-400">Проверяем связь с сервером шлюза шаг за шагом.</p>
+      <div id="diag-results" class="font-mono-g mt-4 max-h-64 space-y-2 overflow-y-auto text-[12px] leading-relaxed text-gray-400"></div>
+      <div class="mt-5 flex gap-2">
+        <button id="diag-run" type="button"
+                class="btn btn-primary flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold text-white">▶ Запустить проверку</button>
+        <button id="diag-copy" type="button"
+                class="btn btn-ghost rounded-xl px-4 py-2.5 text-sm font-medium text-gray-300">📋 Отчёт</button>
+      </div>
+      <p class="mt-3 text-[11px] text-gray-500">Если какая-то строка красная — скопируйте отчёт и отправьте нам в ВК через кнопку поддержки 💬</p>
     </div>
   </div>
 
@@ -2924,6 +3001,76 @@
         $("support-close").addEventListener("click", closeSupport);
         $("support-overlay").addEventListener("click", closeSupport);
         $("support-send").addEventListener("click", sendSupport);
+
+        // ---------- Диагностика подключения ----------
+        var diagReport = [];
+        function diagRow(name, ok, detail) {
+          diagReport.push((ok ? "[OK]  " : "[FAIL] ") + name + (detail ? " — " + detail : ""));
+          var row = document.createElement("p");
+          row.innerHTML = (ok
+            ? '<span class="text-emerald-400">✓</span> <span class="text-gray-300"></span>'
+            : '<span class="text-red-400">✕</span> <span class="text-gray-300"></span>')
+            + ' <span class="text-gray-500"></span>';
+          row.children[1].textContent = name;
+          row.children[2].textContent = detail ? "— " + detail : "";
+          $("diag-results").appendChild(row);
+        }
+        function diagFetch(url, ms) {
+          var t0 = performance.now();
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, ms || 12000);
+          return fetch(url, { signal: ctrl.signal, headers: { "Accept": "application/json" } })
+            .then(function (res) {
+              clearTimeout(timer);
+              return res.text().then(function (txt) {
+                var ct = res.headers.get("content-type") || "";
+                return { status: res.status, ct: ct, ms: Math.round(performance.now() - t0),
+                         isJson: ct.indexOf("json") !== -1 || /^[\s]*[{\[]/.test(txt) };
+              });
+            }, function (err) {
+              clearTimeout(timer);
+              return { error: (err && err.name) || "Error", msg: (err && err.message) || "",
+                       ms: Math.round(performance.now() - t0) };
+            });
+        }
+        function runDiag() {
+          diagReport = [];
+          diagReport.push("Время: " + new Date().toISOString());
+          diagReport.push("API_BASE: " + API_BASE);
+          diagReport.push("UserAgent: " + navigator.userAgent);
+          var box = $("diag-results");
+          box.innerHTML = "";
+          diagRow("Браузер онлайн", navigator.onLine, navigator.onLine ? "" : "нет соединения с интернетом");
+          diagFetch(API_BASE + "/api/stats", 12000).then(function (r) {
+            if (r.error) diagRow("Сервер " + API_BASE.replace(/^https?:\/\//, ""), false, r.error + " " + r.msg + " (" + r.ms + "мс)");
+            else if (!r.isJson) diagRow("Сервер отвечает", false, "HTTP " + r.status + ", но вернул HTML вместо JSON — попробуйте Ctrl+Shift+R");
+            else diagRow("Сервер шлюза (" + r.ms + "мс)", r.status < 500, "HTTP " + r.status + ", JSON");
+            return diagFetch(API_BASE + "/api/check?key=diag-test", 12000);
+          }).then(function (r) {
+            if (r && r.error) diagRow("Проверка ключа", false, r.error + " " + r.msg);
+            else if (r && r.isJson) diagRow("Проверка ключа (" + r.ms + "мс)", true, "HTTP " + r.status + " (401 для тестового ключа — это норма)");
+            else if (r) diagRow("Проверка ключа", false, "HTTP " + r.status + ", HTML вместо JSON");
+            var fails = diagReport.filter(function (l) { return l.indexOf("[FAIL]") === 0; }).length;
+            diagRow(fails === 0 ? "Итог" : "Итог", fails === 0,
+              fails === 0 ? "всё работает — если ключ всё равно не принимается, он недействителен или исчерпан" :
+              "есть проблемы — скопируйте отчёт кнопкой 📋 и отправьте в ВК");
+          });
+        }
+        function openDiag() {
+          var m = $("diag-modal");
+          m.classList.remove("hidden"); m.classList.add("flex");
+          runDiag();
+        }
+        function closeDiag() {
+          var m = $("diag-modal");
+          m.classList.add("hidden"); m.classList.remove("flex");
+        }
+        $("diag-open").addEventListener("click", openDiag);
+        $("diag-close").addEventListener("click", closeDiag);
+        $("diag-overlay").addEventListener("click", closeDiag);
+        $("diag-run").addEventListener("click", runDiag);
+        $("diag-copy").addEventListener("click", function () { copyText(diagReport.join("\n"), "Отчёт скопирован"); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDiag(); });
 
         var initial = (location.hash || "").replace("#", "");
         showPanel(CRUMB_NAMES[initial] ? initial : "home");
