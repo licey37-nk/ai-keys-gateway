@@ -1310,7 +1310,7 @@
       "use strict";
 
       var CFG = window.AIKEYS_CONFIG || {};
-      var API_BASE = CFG.API_BASE || "https://radis-76-my-api-gateway.hf.space";
+      var API_BASE = CFG.API_BASE || "https://radis-76-my-api-gateway.hf.space/gradio_api";
       var API_URL_FOR_CLIENT = API_BASE + "/v1";
       var MSG_WAKE = "Сервер просыпается, подождите 30 секунд";
       var KEY_PREFIX = "sk-aikeys-";
@@ -1387,12 +1387,33 @@
 
       function $(id) { return document.getElementById(id); }
 
-      // ---------- fetch с таймаутом ----------
+      // ---------- fetch с таймаутом и запасным адресом ----------
+      // SSR-прокси раннера HF отдаёт на путях вне /gradio_api HTML-заглушку:
+      // при HTML-ответе или сетевом сбое повторяем запрос через альтернативный префикс.
+      var API_ALT = API_BASE.indexOf("/gradio_api") !== -1
+        ? API_BASE.replace("/gradio_api", "")
+        : API_BASE + "/gradio_api";
+
       function fetchT(url, opts, ms, externalCtrl) {
         var ctrl = externalCtrl || new AbortController();
         var timer = setTimeout(function () { ctrl.abort(); }, ms || CHECK_TIMEOUT_MS);
         var merged = Object.assign({}, opts || {}, { signal: ctrl.signal });
-        return fetch(url, merged).finally(function () { clearTimeout(timer); });
+        var isApi = url.indexOf(API_BASE) === 0;
+        return fetch(url, merged)
+          .catch(function (err) {
+            if (isApi && err && err.name === "TypeError") {
+              return fetchT(url.replace(API_BASE, API_ALT), opts, ms, ctrl);
+            }
+            throw err;
+          })
+          .then(function (res) {
+            var ct = res.headers.get("content-type") || "";
+            if (isApi && ct.indexOf("text/html") !== -1) {
+              return fetchT(url.replace(API_BASE, API_ALT), opts, ms, ctrl);
+            }
+            return res;
+          })
+          .finally(function () { clearTimeout(timer); });
       }
 
       // ---------- Тосты (стек, до 4 штук) ----------
