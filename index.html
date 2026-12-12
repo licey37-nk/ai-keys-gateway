@@ -2056,8 +2056,13 @@
             if (res.status === 401 || res.status === 403) msg = "401 — ключ недействителен или заблокирован.";
             else if (res.status === 429) msg = "429 — лимит токенов исчерпан. Обратитесь к администратору.";
             else if (res.status === 502 || res.status === 503) msg = "502/503 — " + MSG_WAKE.toLowerCase();
+            else if (res.status === 405) msg = "405 — шлюз перезапускается или временно недоступен. Подождите минуту и попробуйте снова.";
             else msg = "Ошибка сервера: " + res.status;
-            return res.text().then(function () {
+            return res.text().then(function (t) {
+              try {
+                var j = JSON.parse(t);
+                if (j && typeof j.detail === "string" && j.detail) msg += " (" + j.detail + ")";
+              } catch (e) {}
               console.error("chat api error:", res.status);
               playErrSound();
               typing.className = "chat-bubble chat-error";
