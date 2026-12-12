@@ -507,6 +507,28 @@ def gpu_check():
 demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
 
+# demo.launch() создаёт собственное внутреннее FastAPI-приложение, в котором нет
+# наших API-роутов, а ZeroGPU-раннер HF обслуживает приложение только через
+# launch(). Внедряем роуты шлюза во внутреннее приложение через обёртку над
+# App.create_app (тем же приёмом пользуется сам пакет spaces).
+from gradio.routes import App as _GradioApp
+
+_original_create_app = _GradioApp.create_app
+
+def _create_app_with_gateway_api(*args, **kwargs):
+    app = _original_create_app(*args, **kwargs)
+    try:
+        app.router.routes[0:0] = list(api.router.routes)
+        print(f"[INIT] Injected {len(api.router.routes)} gateway API routes into the serving app")
+    except Exception as e:
+        print(f"[INIT] API route injection failed: {e}")
+    return app
+
+_GradioApp.create_app = _create_app_with_gateway_api
+
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=7860)
+    demo.launch(
+        server_name="0.0.0.0",
+        server_port=7860,
+        show_error=True
+    )
