@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 # ---------- CONFIG ----------
 LOCK = threading.RLock()
 ROUND_ROBIN_COUNTER = defaultdict(int)
+OUTPUT_MULTIPLIER = 10.0
 
 BASE_URL_PUBLIC = os.environ.get("SPACE_HOST", "localhost")
 if not BASE_URL_PUBLIC.startswith("http"):
@@ -114,6 +115,11 @@ def find_subkey(d: Dict[str, Any], key: str) -> Optional[Dict[str, Any]]:
 
 def subkey_remaining(k: Dict[str, Any]) -> int:
     return max(0, int(k["limit"]) - int(k["used"]))
+
+def estimate_tokens(text: str) -> int:
+    if not text:
+        return 0
+    return max(1, len(str(text)) // 4)
 
 def source_remaining(s: Dict[str, Any]) -> int:
     return max(0, int(s["total_tokens"]) - int(s["used_tokens"]) - int(s.get("allocated_tokens", 0)))
@@ -268,11 +274,21 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
             break
 
         usage = data.get("usage") or {}
-        raw_tokens = int(usage.get("total_tokens", 10))
+        raw_in = int(usage.get("prompt_tokens", 0))
+        raw_out = int(usage.get("completion_tokens", 0))
+        total = int(usage.get("total_tokens", 0))
+        if raw_in == 0:
+            raw_in = sum(estimate_tokens(m.get("content", "")) for m in messages)
+        if raw_out == 0:
+            if total > 0:
+                raw_out = max(1, total - raw_in)
+            else:
+                raw_out = estimate_tokens(json.dumps(data.get("choices", ""), ensure_ascii=False))
+        if raw_in + raw_out < total:
+            raw_out = total - raw_in
 
-        # УМНОЖАЕМ НА КОЭФФИЦИЕНТ
         coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
-        billed_tokens = int(raw_tokens * coeff)
+        billed_tokens = int((raw_in * coeff) + (raw_out * coeff * OUTPUT_MULTIPLIER))
 
         with LOCK:
             cur = load_data()
@@ -288,7 +304,8 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
         return JSONResponse(content=data)
 
     async def event_gen():
-        collected = 0
+        collected_in, collected_out = 0, 0
+        completion_text = ""
         try:
             async with httpx.AsyncClient(timeout=None) as client:
                 async with client.stream("POST", upstream_url, headers=headers, json=body) as resp:
@@ -304,17 +321,25 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                                 break
                             try:
                                 obj = json.loads(payload)
+                                if obj.get("choices"):
+                                    delta = obj["choices"][0].get("delta", {})
+                                    if delta.get("content"):
+                                        completion_text += delta["content"]
                                 if obj.get("usage"):
-                                    collected = int(obj["usage"].get("total_tokens", collected))
+                                    u = obj["usage"]
+                                    collected_in = int(u.get("prompt_tokens", collected_in))
+                                    collected_out = int(u.get("completion_tokens", collected_out))
                             except: pass
                             yield line + "\n\n"
                         else:
                             if line.strip(): yield line + "\n\n"
-            if collected == 0:
-                collected = max(10, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+            if collected_in == 0:
+                collected_in = max(10, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+            if collected_out == 0:
+                collected_out = max(1, len(completion_text) // 4)
 
             coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
-            billed_tokens = int(collected * coeff)
+            billed_tokens = int((collected_in * coeff) + (collected_out * coeff * OUTPUT_MULTIPLIER))
 
             with LOCK:
                 cur = load_data()

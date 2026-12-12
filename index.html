@@ -1812,11 +1812,11 @@
               console.error("Gateway check failed: 401/403");
               return undefined;
             }
-            if (res.status === 429) {
+            if (res.status === 429 || res.status === 402) {
               clearResult();
               shakeResult();
               showMessage("warn", "Лимит токенов исчерпан. Обратитесь к администратору");
-              addCheck(key, false, "429 лимит");
+              addCheck(key, false, res.status + " лимит");
               playErrSound();
               return undefined;
             }
@@ -2054,6 +2054,7 @@
             }
             var msg;
             if (res.status === 401 || res.status === 403) msg = "401 — ключ недействителен или заблокирован.";
+            else if (res.status === 402) msg = "Лимит токенов исчерпан. Пополните баланс.";
             else if (res.status === 429) msg = "429 — лимит токенов исчерпан. Обратитесь к администратору.";
             else if (res.status === 502 || res.status === 503) msg = "502/503 — " + MSG_WAKE.toLowerCase();
             else if (res.status === 405) msg = "405 — шлюз перезапускается или временно недоступен. Подождите минуту и попробуйте снова.";
