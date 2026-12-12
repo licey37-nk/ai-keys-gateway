@@ -24,7 +24,12 @@ BASE_URL_PUBLIC = os.environ.get("SPACE_HOST", "localhost")
 if not BASE_URL_PUBLIC.startswith("http"):
     BASE_URL_PUBLIC = f"https://{BASE_URL_PUBLIC}"
 
-# ---------- STORAGE & SECURITY ----------
+# ---------- STORAGE (SUPABASE + LOCAL FALLBACK) ----------
+SUPABASE_URL = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "").strip()
+SUPABASE_TABLE = "gateway_data"
+_supabase_client = None
+
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
@@ -35,32 +40,78 @@ def _default_data() -> Dict[str, Any]:
         "admin_password_hash": hash_password("admin12345"),
     }
 
-def load_data() -> Dict[str, Any]:
-    with LOCK:
-        if not os.path.exists(DB_FILE):
-            d = _default_data()
-            _save(d)
-            return d
-        try:
-            with open(DB_FILE, "r", encoding="utf-8") as f:
-                d = json.load(f)
-            base = _default_data()
-            base.update(d)
-            return base
-        except Exception:
-            d = _default_data()
-            _save(d)
-            return d
+def _get_supabase():
+    global _supabase_client
+    if _supabase_client is None:
+        if not SUPABASE_URL or not SUPABASE_KEY:
+            raise RuntimeError("SUPABASE_URL / SUPABASE_KEY are not configured")
+        from supabase import create_client
+        _supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+    return _supabase_client
 
-def _save(d: Dict[str, Any]) -> None:
+def _supabase_load() -> Optional[Dict[str, Any]]:
+    client = _get_supabase()
+    resp = client.table(SUPABASE_TABLE).select("data").eq("id", 1).limit(1).execute()
+    rows = resp.data or []
+    if not rows:
+        return None
+    return rows[0].get("data")
+
+def _supabase_save(d: Dict[str, Any]) -> None:
+    client = _get_supabase()
+    client.table(SUPABASE_TABLE).upsert({"id": 1, "data": d}).execute()
+
+def _save_local(d: Dict[str, Any]) -> None:
     tmp = DB_FILE + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, indent=2)
     os.replace(tmp, DB_FILE)
 
+def _load_local() -> Dict[str, Any]:
+    if not os.path.exists(DB_FILE):
+        d = _default_data()
+        _save_local(d)
+        return d
+    try:
+        with open(DB_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+        base = _default_data()
+        base.update(d)
+        return base
+    except Exception:
+        d = _default_data()
+        _save_local(d)
+        return d
+
+def load_data() -> Dict[str, Any]:
+    with LOCK:
+        if SUPABASE_URL and SUPABASE_KEY:
+            try:
+                remote = _supabase_load()
+                if remote:
+                    base = _default_data()
+                    base.update(remote)
+                    _save_local(base)
+                    return base
+                # Таблица пуста — переносим локальные данные (если есть) в Supabase
+                d = _load_local()
+                try:
+                    _supabase_save(d)
+                except Exception as e:
+                    print("[supabase] init save failed:", e)
+                return d
+            except Exception as e:
+                print("[supabase] load failed, using local file:", e)
+        return _load_local()
+
 def save_data(d: Dict[str, Any]) -> None:
     with LOCK:
-        _save(d)
+        _save_local(d)
+        if SUPABASE_URL and SUPABASE_KEY:
+            try:
+                _supabase_save(d)
+            except Exception as e:
+                print("[supabase] save failed, local copy kept:", e)
 
 # ---------- HELPERS ----------
 def gen_key() -> str:
