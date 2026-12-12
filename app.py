@@ -230,6 +230,19 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     if stream:
         body["stream_options"] = {"include_usage": True}
 
+    remaining = subkey_remaining(sk)
+    coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
+    est_in = sum(estimate_tokens(m.get("content", "")) for m in messages)
+    affordable_out = int(max(0, remaining - est_in * coeff) / (coeff * OUTPUT_MULTIPLIER))
+    if affordable_out < 100:
+        raise HTTPException(status_code=402, detail="Insufficient balance for generation (less than ~100 output tokens left)")
+    try:
+        req_max = int(body.get("max_tokens") or 0)
+    except Exception:
+        req_max = 0
+    if req_max <= 0 or req_max > affordable_out:
+        body["max_tokens"] = affordable_out
+
     bound_source_id = sk.get("source_id")
 
     def _pick_src(exclude_ids=None):
@@ -287,7 +300,6 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
         if raw_in + raw_out < total:
             raw_out = total - raw_in
 
-        coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
         billed_tokens = int((raw_in * coeff) + (raw_out * coeff * OUTPUT_MULTIPLIER))
 
         with LOCK:
@@ -306,6 +318,9 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     async def event_gen():
         collected_in, collected_out = 0, 0
         completion_text = ""
+        chunk_count = 0
+        killed = False
+        remaining0 = subkey_remaining(sk)
         try:
             async with httpx.AsyncClient(timeout=None) as client:
                 async with client.stream("POST", upstream_url, headers=headers, json=body) as resp:
@@ -330,16 +345,24 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                                     collected_in = int(u.get("prompt_tokens", collected_in))
                                     collected_out = int(u.get("completion_tokens", collected_out))
                             except: pass
+                            if chunk_count and chunk_count % 20 == 0:
+                                billed_so_far = int((est_in * coeff) + (estimate_tokens(completion_text) * coeff * OUTPUT_MULTIPLIER))
+                                if billed_so_far >= remaining0:
+                                    killed = True
+                                    break
                             yield line + "\n\n"
                         else:
                             if line.strip(): yield line + "\n\n"
+            if killed:
+                yield "data: [DONE]\n\n"
             if collected_in == 0:
-                collected_in = max(10, sum(len(str(m.get("content", ""))) for m in messages) // 4)
+                collected_in = max(10, est_in)
             if collected_out == 0:
                 collected_out = max(1, len(completion_text) // 4)
 
-            coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
             billed_tokens = int((collected_in * coeff) + (collected_out * coeff * OUTPUT_MULTIPLIER))
+            if killed:
+                billed_tokens = max(billed_tokens, remaining0)
 
             with LOCK:
                 cur = load_data()
