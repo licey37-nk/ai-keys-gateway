@@ -1141,6 +1141,62 @@
 
       var CRUMB_NAMES = { home: "Главная", dashboard: "Кабинет", stats: "Статистика", playground: "Песочница", models: "Модели" };
 
+      // Хардкод-справочник: карточки рисуются мгновенно, без запросов к серверу
+      var MODELS = [
+        { name: "deepseek-flash", coeff: 1.2, group: "Эконом" },
+        { name: "ling-3.1-flash-1019", coeff: 1.4, group: "Эконом" },
+        { name: "claude-haiku-5.5", coeff: 1.9, group: "Эконом" },
+        { name: "gpt-6-luna", coeff: 1.9, group: "Эконом" },
+        { name: "mimo-v2.6-flash", coeff: 2.8, group: "Эконом" },
+        { name: "qwen3.8-flash", coeff: 3.0, group: "Эконом" },
+        { name: "qwen3.8-omni-flash", coeff: 3.0, group: "Эконом" },
+        { name: "glm-5.3-flash", coeff: 3.0, group: "Эконом" },
+        { name: "minimax-m3.1-flash", coeff: 3.0, group: "Эконом" },
+        { name: "gpt-5.6-luna", coeff: 4.0, group: "Эконом" },
+        { name: "glm-4.6v", coeff: 5.0, group: "Базовый" },
+        { name: "minimax-m3", coeff: 6.0, group: "Базовый" },
+        { name: "minimax-m2.5", coeff: 6.0, group: "Базовый" },
+        { name: "minimax-m2.7", coeff: 6.0, group: "Базовый" },
+        { name: "mimo-v2.6-pro", coeff: 8.4, group: "Базовый" },
+        { name: "longcat-2.0", coeff: 9.2, group: "Базовый" },
+        { name: "qwen3-coder-next", coeff: 9.4, group: "Базовый" },
+        { name: "minimax-m2.1", coeff: 9.6, group: "Базовый" },
+        { name: "glm-5.3-flashx", coeff: 12.0, group: "Базовый" },
+        { name: "kimi-k2.5", coeff: 12.0, group: "Базовый" },
+        { name: "deepseek-v4-pro", coeff: 13.2, group: "Базовый" },
+        { name: "mistral-large-4", coeff: 13.2, group: "Базовый" },
+        { name: "gpt-5.4-mini", coeff: 14.4, group: "Базовый" },
+        { name: "gemini-3.8-flash-high", coeff: 14.4, group: "Базовый" },
+        { name: "minimax-m4", coeff: 15.6, group: "Базовый" },
+        { name: "hy4-preview", coeff: 15.6, group: "Базовый" },
+        { name: "kimi-k2.8-preview", coeff: 18.0, group: "Базовый" },
+        { name: "kimi-k2.7", coeff: 18.0, group: "Базовый" },
+        { name: "kimi-k2.6", coeff: 18.0, group: "Базовый" },
+        { name: "kimi-k2.7-code", coeff: 18.0, group: "Базовый" },
+        { name: "gpt-6.1-terra", coeff: 19.2, group: "Оптимум" },
+        { name: "hy4", coeff: 19.2, group: "Оптимум" },
+        { name: "glm-5.4", coeff: 27.6, group: "Оптимум" },
+        { name: "glm-5.2", coeff: 27.6, group: "Оптимум" },
+        { name: "glm-5.3", coeff: 27.6, group: "Оптимум" },
+        { name: "gemini-4-hydrogen", coeff: 30.0, group: "Оптимум" },
+        { name: "qwen4-max", coeff: 30.0, group: "Оптимум" },
+        { name: "mistral-medium-3-5", coeff: 30.0, group: "Оптимум" },
+        { name: "claude-sonnet-5.5", coeff: 39.6, group: "Оптимум" },
+        { name: "claude-sonnet-5", coeff: 39.6, group: "Оптимум" },
+        { name: "gpt-6.2-sol", coeff: 39.6, group: "Оптимум" },
+        { name: "gpt-6.1-sol", coeff: 39.6, group: "Оптимум" },
+        { name: "gpt-6-sol", coeff: 39.6, group: "Оптимум" },
+        { name: "qwen3.8-max-0902", coeff: 39.6, group: "Оптимум" },
+        { name: "qwen3.8-max", coeff: 39.6, group: "Оптимум" },
+        { name: "kimi-k3.1-pro", coeff: 39.6, group: "Оптимум" },
+        { name: "kimi-k3", coeff: 60.0, group: "Флагман" },
+        { name: "grok-4.7", coeff: 78.0, group: "Флагман" },
+        { name: "claude-opus-5.5", coeff: 79.2, group: "Флагман" },
+        { name: "claude-fable-5.2", coeff: 159.6, group: "Флагман" },
+        { name: "gpt-6.3-astra", coeff: 159.6, group: "Флагман" }
+      ];
+      var GROUP_CLASS = { "Эконом": "tier-cheap", "Базовый": "tier-mid", "Оптимум": "tier-high", "Флагман": "tier-top" };
+
       var EYE_ON = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
       var EYE_OFF = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>';
 
@@ -1436,7 +1492,7 @@
             if (ki && !ki.value) ki.focus({ preventScroll: true });
           }, 300);
         }
-        if (name === "models" && !loadCatalog._loaded) loadCatalog(false);
+        if (name === "models" && !loadCatalog._loaded) loadLocalCatalog();
         try { location.hash = name === "home" ? "" : name; } catch (e) {}
         if (name !== "home") {
           setTimeout(function () {
@@ -2039,7 +2095,9 @@
       }
 
       function catalogCard(m) {
-        var tier = tierOf(m.coefficient);
+        var tier = (m.group && GROUP_CLASS[m.group])
+          ? { name: m.group, cls: GROUP_CLASS[m.group] }
+          : tierOf(m.coefficient);
         var card = document.createElement("details");
         card.className = "cat-card fade-in";
         var sum = document.createElement("summary");
@@ -2110,6 +2168,17 @@
         $("catalog-count").textContent = "Показано " + items.length + " из " + CATALOG.length + " моделей";
       }
 
+      function loadLocalCatalog() {
+        CATALOG = MODELS.map(function (m) {
+          return { id: m.name, coefficient: m.coeff, group: m.group };
+        });
+        loadCatalog._loaded = true;
+        $("catalog-skeleton").classList.add("hidden");
+        $("catalog-grid").classList.remove("hidden");
+        $("catalog-error").classList.add("hidden");
+        renderCatalog();
+      }
+
       function loadCatalog(manual) {
         $("catalog-skeleton").classList.remove("hidden");
         $("catalog-grid").classList.add("hidden");
@@ -2126,16 +2195,23 @@
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("status " + r.status)); })
           .then(function (j) {
             CATALOG = (j.data || []).map(function (m) {
-              return { id: m.id, coefficient: m.coefficient || 1 };
+              return { id: m.id, coefficient: m.coefficient || 1, group: tierOf(m.coefficient || 1).name };
             });
             loadCatalog._loaded = true;
             $("catalog-skeleton").classList.add("hidden");
             $("catalog-grid").classList.remove("hidden");
             renderCatalog();
-            if (manual) showToast("Справочник обновлён", true);
+            if (manual) showToast("Справочник обновлён с сервера", true);
           })
           .catch(function (err) {
             console.error("catalog error:", err);
+            if (CATALOG.length) {
+              $("catalog-skeleton").classList.add("hidden");
+              $("catalog-grid").classList.remove("hidden");
+              renderCatalog();
+              showToast("Сервер недоступен — показан локальный справочник", false);
+              return;
+            }
             $("catalog-skeleton").classList.add("hidden");
             var e = $("catalog-error");
             e.textContent = "Не удалось загрузить справочник — сервер просыпается, попробуйте ещё раз через 30 секунд.";
