@@ -504,11 +504,9 @@ with gr.Blocks(title="Admin") as demo:
 def gpu_check():
     return "✅ ZeroGPU активен"
 
+demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
 
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=4).launch(
-        server_name="0.0.0.0",
-        server_port=7860,
-        show_error=True
-    )
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=7860)
