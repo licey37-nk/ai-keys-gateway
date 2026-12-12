@@ -1929,7 +1929,7 @@
         $("key-input").classList.add("input-loading");
         $("balance-skeleton").classList.remove("hidden");
         $("balance-grid").classList.add("hidden");
-        fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET" }, CHECK_TIMEOUT_MS)
+        fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET", headers: { "Accept": "application/json" } }, 15000)
           .then(function (res) {
             if (res.status === 200) {
               return res.json().then(function (data) {
@@ -1975,12 +1975,24 @@
           })
           .catch(function (err) {
             console.error("checkKey network error:", err);
-            if (err && err.name === "AbortError") {
+            var isAbort = err && err.name === "AbortError";
+            var isFetchFail = err && err.message && err.message.indexOf("Failed to fetch") !== -1;
+            if (isAbort) {
               showMessage("warn", MSG_WAKE, function () { checkKey(); });
+              addCheck(key, false, "таймаут");
+            } else if (isFetchFail) {
+              showMessage("warn", "Сервер шлюза недоступен (просыпается или перезапускается). Повтор через 5 секунд...", function () { checkKey(); });
+              addCheck(key, false, "сервер недоступен");
+              if (!checkKey._retried) {
+                checkKey._retried = true;
+                setTimeout(function () {
+                  if ($("key-input").value.trim() === key) checkKey();
+                }, 5000);
+              }
             } else {
               showMessage("error", "Ошибка сети. Проверьте подключение", function () { checkKey(); });
+              addCheck(key, false, "сеть");
             }
-            addCheck(key, false, "сеть");
           })
           .finally(function () {
             clearTimeout(slowTimer);

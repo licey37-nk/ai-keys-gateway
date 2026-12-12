@@ -82,7 +82,7 @@ def load_data() -> Dict[str, Any]:
                     return d
             except Exception as e:
                 print(f"Supabase load error: {e}")
-                return _default_data()
+                raise HTTPException(status_code=500, detail=f"Supabase load error: {e}")
         else:
             if not os.path.exists("keys_db.json"):
                 d = _default_data()
@@ -136,10 +136,12 @@ def clean_base_url(url: str) -> str:
 
 # ---------- FASTAPI API ----------
 api = FastAPI(title="AI Keys Gateway")
-ALLOWED_ORIGINS = os.environ.get(
-    "ALLOWED_ORIGINS",
-    "https://licey37-nk.github.io,http://localhost:3000,http://127.0.0.1:5500"
-).split(",")
+_default_origins = "https://licey37-nk.github.io,http://localhost:3000,http://127.0.0.1:5500"
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", _default_origins).split(",") if o.strip()]
+if "https://licey37-nk.github.io" not in ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS.append("https://licey37-nk.github.io")
+if not ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS = ["*"]
 api.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 def _auth_key(authorization: Optional[str]) -> str:
@@ -153,7 +155,8 @@ def _auth_key(authorization: Optional[str]) -> str:
 @api.get("/api/check")
 async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
     d = load_data()
-    token = key or _auth_key(authorization)
+    raw_token = key or _auth_key(authorization)
+    token = "".join(raw_token.split()).strip("`'\"")
     sk = find_subkey(d, token)
     if not sk:
         raise HTTPException(status_code=401, detail="Invalid API key")
@@ -429,7 +432,11 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
         })
         created.append([key, per, model_val])
     save_data(d)
-    return f"✅ Создано {cnt} ключей по {per} токенов.", created
+    stored = {k["key"] for k in load_data()["subkeys"]}
+    missing = [c for c in created if c[0] not in stored]
+    if missing:
+        return f"⚠️ Создано {cnt} ключей, но {len(missing)} из них не найдено в базе после сохранения — проверьте Supabase.", created
+    return f"✅ Создано {cnt} ключей по {per} токенов (сохранение в БД проверено).", created
 
 def ui_all_keys():
     d = load_data()
