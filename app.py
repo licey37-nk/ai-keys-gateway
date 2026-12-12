@@ -517,22 +517,49 @@ app = gr.mount_gradio_app(api, demo, path="/")
 
 # demo.launch() создаёт собственное внутреннее FastAPI-приложение, в котором нет
 # наших API-роутов, а ZeroGPU-раннер HF обслуживает приложение только через
-# launch(). Внедряем роуты шлюза во внутреннее приложение через обёртку над
-# App.create_app (тем же приёмом пользуется сам пакет spaces).
+# launch(). Внедряем роуты шлюза в обслуживающее приложение тремя независимыми
+# способами (create_app, start_server, после launch) — с проверкой на повтор.
+from gradio import http_server as _http_server
 from gradio.routes import App as _GradioApp
+
+_gateway_routes = list(api.router.routes)
+
+def _inject_gateway_routes(target):
+    if target is None:
+        return False
+    try:
+        router = getattr(target, "router", None)
+        if router is None:
+            print("[INIT] API route injection skipped: target has no router")
+            return False
+        paths = [getattr(r, "path", None) for r in router.routes]
+        if "/api/stats" in paths:
+            print("[INIT] Gateway API routes already present")
+            return True
+        router.routes[0:0] = list(_gateway_routes)
+        print(f"[INIT] Injected {len(_gateway_routes)} gateway API routes into the serving app")
+        return True
+    except Exception as e:
+        print(f"[INIT] API route injection failed: {e}")
+        return False
 
 _original_create_app = _GradioApp.create_app
 
 def _create_app_with_gateway_api(*args, **kwargs):
     app = _original_create_app(*args, **kwargs)
-    try:
-        app.router.routes[0:0] = list(api.router.routes)
-        print(f"[INIT] Injected {len(api.router.routes)} gateway API routes into the serving app")
-    except Exception as e:
-        print(f"[INIT] API route injection failed: {e}")
+    _inject_gateway_routes(app)
     return app
 
 _GradioApp.create_app = _create_app_with_gateway_api
+
+_original_start_server = _http_server.start_server
+
+def _start_server_with_gateway_api(*args, **kwargs):
+    target = kwargs.get("app") or (args[0] if args else None)
+    _inject_gateway_routes(target)
+    return _original_start_server(*args, **kwargs)
+
+_http_server.start_server = _start_server_with_gateway_api
 
 if __name__ == "__main__":
     demo.launch(
@@ -540,3 +567,4 @@ if __name__ == "__main__":
         server_port=7860,
         show_error=True
     )
+    _inject_gateway_routes(getattr(demo, "server_app", None) or getattr(demo, "app", None))
