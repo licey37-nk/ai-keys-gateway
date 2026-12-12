@@ -522,6 +522,20 @@
     /* ---------- Пузыри чата ---------- */
     .chat-row { animation: fadeIn .3s ease both; }
 
+    /* ---------- Справочник моделей ---------- */
+    .cat-card { background: linear-gradient(160deg, rgba(20,25,38,.72), rgba(20,25,38,.5)); border: 1px solid rgba(255,255,255,.08); border-radius: 1rem; overflow: hidden; transition: border-color .3s, box-shadow .3s; }
+    .cat-card:hover { border-color: rgba(6,182,212,.4); box-shadow: 0 0 22px rgba(6,182,212,.15); }
+    .cat-card summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem 1rem; }
+    .cat-card summary::-webkit-details-marker { display: none; }
+    .cat-chevron { transition: transform .3s; color: #64748B; flex-shrink: 0; }
+    .cat-card[open] .cat-chevron { transform: rotate(180deg); }
+    .cat-body { border-top: 1px solid rgba(255,255,255,.05); margin-top: 0; padding: .9rem 1rem 1rem; }
+    .coeff-badge { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: .8rem; padding: .25rem .6rem; border-radius: 9999px; white-space: nowrap; }
+    .tier-cheap { color: #6EE7B7; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); }
+    .tier-mid { color: #67E8F9; background: rgba(6,182,212,.12); border: 1px solid rgba(6,182,212,.35); }
+    .tier-high { color: #FCD34D; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); }
+    .tier-top { color: #C4B5FD; background: rgba(124,58,237,.15); border: 1px solid rgba(124,58,237,.45); }
+
     @media (max-width: 640px) {
       .btn, .tab-btn, .fab { min-height: 44px; min-width: 44px; }
     }
@@ -570,6 +584,7 @@
           <button class="tab-btn" data-panel="dashboard" type="button">🔐 Кабинет</button>
           <button class="tab-btn" data-panel="stats" type="button">📊 Статистика</button>
           <button class="tab-btn" data-panel="playground" type="button">🎮 Песочница</button>
+          <button class="tab-btn" data-panel="models" type="button">📚 Модели</button>
         </div>
         <p id="crumbs" class="font-mono-g hidden shrink-0 text-xs text-gray-600 md:block">Главная</p>
       </div>
@@ -628,16 +643,16 @@
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Доступные модели</p>
         <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
           <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
-            <span class="dot h-2 w-2 rounded-full text-orange-400" style="background:#FB923C"></span>Claude
+            <span class="dot h-2 w-2 rounded-full text-emerald-400" style="background:#34D399"></span>deepseek-flash
           </span>
           <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
-            <span class="dot h-2 w-2 rounded-full text-sky-400" style="background:#38BDF8"></span>Gemini
+            <span class="dot h-2 w-2 rounded-full text-cyan-400" style="background:#22D3EE"></span>kimi-k2.7-code
           </span>
           <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
-            <span class="dot h-2 w-2 rounded-full text-emerald-400" style="background:#34D399"></span>GPT-4o
+            <span class="dot h-2 w-2 rounded-full text-amber-400" style="background:#FBBF24"></span>claude-sonnet-5.5
           </span>
           <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
-            <span class="dot h-2 w-2 rounded-full text-violet-400" style="background:#A78BFA"></span>DeepSeek
+            <span class="dot h-2 w-2 rounded-full text-violet-400" style="background:#A78BFA"></span>claude-opus-5.5
           </span>
         </div>
       </div>
@@ -669,12 +684,12 @@
         <p class="text-center text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">Какую модель выбрать?</p>
         <div class="table-wrap glass mt-6 p-2">
           <table>
-            <thead><tr><th>Модель</th><th>Лучше всего для</th><th>Особенность</th></tr></thead>
+            <thead><tr><th>Модель</th><th>Лучше всего для</th><th>Коэффициент</th></tr></thead>
             <tbody>
-              <tr><td>🟠 Claude</td><td>Код, рефакторинг, длинные документы</td><td>Точные, осторожные ответы</td></tr>
-              <tr><td>🔵 Gemini</td><td>Анализ, факты, работа с таблицами</td><td>Большой контекст</td></tr>
-              <tr><td>🟢 GPT-4o</td><td>Универсальные задачи, текст, идеи</td><td>Быстрая и сбалансированная</td></tr>
-              <tr><td>🟣 DeepSeek</td><td>Программирование, математика</td><td>Сильная логика</td></tr>
+              <tr><td class="font-mono-g">deepseek-flash</td><td>Быстрые вопросы, чат, первые шаги</td><td class="font-mono-g text-emerald-300">1.2x</td></tr>
+              <tr><td class="font-mono-g">kimi-k2.7-code</td><td>Программирование, математика</td><td class="font-mono-g text-cyan-300">18x</td></tr>
+              <tr><td class="font-mono-g">claude-sonnet-5.5</td><td>Сложные задачи, длинные документы</td><td class="font-mono-g text-amber-300">39.6x</td></tr>
+              <tr><td class="font-mono-g">claude-opus-5.5</td><td>Максимальное качество ответов</td><td class="font-mono-g text-violet-300">79.2x</td></tr>
             </tbody>
           </table>
         </div>
@@ -1022,6 +1037,49 @@
       </div>
     </section>
 
+    <!-- ============ СПРАВОЧНИК МОДЕЛЕЙ ============ -->
+    <section id="models" data-panel="models" class="tab-panel hidden mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6">
+      <div class="glass glass-glow reveal p-5 sm:p-8">
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white sm:text-2xl">📚 Справочник моделей</h2>
+            <p class="mt-1 text-sm text-gray-400">Все модели шлюза с коэффициентами списания. Стоимость = токены ответа × коэффициент. Нажми на модель — покажу, как её подключить.</p>
+          </div>
+          <button id="catalog-refresh" type="button" title="Обновить справочник"
+                  class="btn btn-ghost flex w-fit items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-gray-300">
+            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            Обновить
+          </button>
+        </div>
+
+        <div class="mt-5 flex flex-col gap-2 sm:flex-row">
+          <input id="model-search" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="Поиск модели: kimi, код, sonnet..."
+                 class="input flex-1 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-gray-600" />
+          <select id="model-sort" class="input rounded-xl px-3 py-2.5 text-xs text-gray-300">
+            <option value="price-asc">Сначала дешёвые</option>
+            <option value="price-desc">Сначала дорогие</option>
+            <option value="name">По алфавиту</option>
+          </select>
+        </div>
+
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+          <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-medium text-emerald-300">Эконом · до 5x</span>
+          <span class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-medium text-cyan-300">Базовый · 5–15x</span>
+          <span class="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-300">Оптимум · 15–45x</span>
+          <span class="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 font-medium text-violet-300">Флагман · 45x+</span>
+        </div>
+
+        <div id="catalog-skeleton" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div>
+          <div class="skeleton h-16"></div><div class="skeleton h-16"></div><div class="skeleton h-16"></div>
+        </div>
+        <div id="catalog-error" class="mt-6 hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"></div>
+        <div id="catalog-grid" class="mt-6 hidden grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+        <p id="catalog-count" class="mt-4 text-xs text-gray-500"></p>
+      </div>
+    </section>
+
     <!-- Футер сайта -->
     <footer class="site-footer relative z-10 border-t border-white/5 py-8">
       <div class="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 text-sm text-gray-500 sm:px-6">
@@ -1081,7 +1139,7 @@
       var TG_URL = CFG.TELEGRAM_URL || "https://t.me/";
       var SITE_URL = CFG.SITE_URL || "https://licey37-nk.github.io/ai-keys-gateway/";
 
-      var CRUMB_NAMES = { home: "Главная", dashboard: "Кабинет", stats: "Статистика", playground: "Песочница" };
+      var CRUMB_NAMES = { home: "Главная", dashboard: "Кабинет", stats: "Статистика", playground: "Песочница", models: "Модели" };
 
       var EYE_ON = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
       var EYE_OFF = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88"/></svg>';
@@ -1378,6 +1436,7 @@
             if (ki && !ki.value) ki.focus({ preventScroll: true });
           }, 300);
         }
+        if (name === "models" && !loadCatalog._loaded) loadCatalog(false);
         try { location.hash = name === "home" ? "" : name; } catch (e) {}
         if (name !== "home") {
           setTimeout(function () {
@@ -1804,7 +1863,7 @@
             (j.data || []).forEach(function (m) {
               var o = document.createElement("option");
               o.value = m.id;
-              o.textContent = "Модель: " + m.id;
+              o.textContent = m.id + (m.coefficient ? " (" + fmtCoeff(m.coefficient) + ")" : "");
               sel.appendChild(o);
             });
             if (!sel.options.length) { sel.classList.add("hidden"); return; }
@@ -1855,7 +1914,7 @@
         $("chat-stop").classList.remove("hidden");
 
         chatController = new AbortController();
-        var model = $("chat-model").value || "all";
+        var model = $("chat-model").value || "deepseek-flash";
 
         fetchT(API_BASE + "/v1/chat/completions", {
           method: "POST",
@@ -1918,6 +1977,164 @@
           });
       }
 
+      // ---------- Справочник моделей ----------
+      var CATALOG = [];
+
+      function tierOf(c) {
+        if (c < 5) return { name: "Эконом", cls: "tier-cheap" };
+        if (c < 15) return { name: "Базовый", cls: "tier-mid" };
+        if (c < 45) return { name: "Оптимум", cls: "tier-high" };
+        return { name: "Флагман", cls: "tier-top" };
+      }
+      function fmtCoeff(c) { return (Math.round(c * 10) / 10) + "x"; }
+
+      function robloxCode(m) {
+        return 'local HttpService = game:GetService("HttpService")\n' +
+          'local res = HttpService:RequestAsync({\n' +
+          '    Url = "' + API_BASE + '/v1/chat/completions",\n' +
+          '    Method = "POST",\n' +
+          '    Headers = {\n' +
+          '        ["Authorization"] = "Bearer sk-aikeys-ВАШ_КЛЮЧ",\n' +
+          '        ["Content-Type"] = "application/json"\n' +
+          '    },\n' +
+          '    Body = HttpService:JSONEncode({\n' +
+          '        model = "' + m + '",\n' +
+          '        messages = {{ role = "user", content = "Привет!" }}\n' +
+          '    })\n' +
+          '})\n' +
+          'if res.Success then\n' +
+          '    print(HttpService:JSONDecode(res.Body).choices[1].message.content)\n' +
+          'end';
+      }
+      function jsCode(m) {
+        return 'const r = await fetch("' + API_BASE + '/v1/chat/completions", {\n' +
+          '  method: "POST",\n' +
+          '  headers: {\n' +
+          '    "Authorization": "Bearer sk-aikeys-ВАШ_КЛЮЧ",\n' +
+          '    "Content-Type": "application/json"\n' +
+          '  },\n' +
+          '  body: JSON.stringify({\n' +
+          '    model: "' + m + '",\n' +
+          '    messages: [{ role: "user", content: "Привет!" }]\n' +
+          '  })\n' +
+          '});\n' +
+          'const data = await r.json();\n' +
+          'console.log(data.choices[0].message.content);';
+      }
+
+      function codeBlock(text, label) {
+        var wrap = document.createElement("div");
+        wrap.className = "relative mt-2";
+        var pre = document.createElement("pre");
+        pre.className = "font-mono-g overflow-x-auto rounded-xl border border-white/10 bg-black/40 p-3 pr-10 text-[11px] leading-relaxed text-cyan-200";
+        pre.textContent = text;
+        var cp = document.createElement("button");
+        cp.type = "button";
+        cp.className = "btn btn-ghost absolute right-2 top-2 rounded-lg px-2 py-1 text-[11px] text-gray-400";
+        cp.textContent = "📋";
+        cp.addEventListener("click", function () { copyText(text, label + " скопирован!"); });
+        wrap.appendChild(pre);
+        wrap.appendChild(cp);
+        return wrap;
+      }
+
+      function catalogCard(m) {
+        var tier = tierOf(m.coefficient);
+        var card = document.createElement("details");
+        card.className = "cat-card fade-in";
+        var sum = document.createElement("summary");
+        var left = document.createElement("div");
+        left.className = "min-w-0";
+        var name = document.createElement("p");
+        name.className = "font-mono-g truncate text-[13px] font-semibold text-white";
+        name.textContent = m.id;
+        name.title = m.id;
+        var t = document.createElement("p");
+        t.className = "text-[10px] uppercase tracking-wider text-gray-500";
+        t.textContent = tier.name;
+        left.appendChild(name);
+        left.appendChild(t);
+        var chev = document.createElement("span");
+        chev.className = "cat-chevron";
+        chev.innerHTML = '<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>';
+        var badge = document.createElement("span");
+        badge.className = "coeff-badge " + tier.cls;
+        badge.textContent = fmtCoeff(m.coefficient);
+        badge.title = "Списание: токены × " + m.coefficient;
+        var right = document.createElement("div");
+        right.className = "flex items-center gap-2";
+        right.appendChild(badge);
+        right.appendChild(chev);
+        sum.appendChild(left);
+        sum.appendChild(right);
+        card.appendChild(sum);
+
+        var body = document.createElement("div");
+        body.className = "cat-body";
+
+        var p1 = document.createElement("p");
+        p1.className = "text-xs text-gray-400";
+        p1.textContent = "🎮 Roblox Studio — включи «Allow HTTP Requests» в Game Settings и вставь скрипт в ServerScriptService:";
+        body.appendChild(p1);
+        body.appendChild(codeBlock(robloxCode(m.id), "Roblox-скрипт"));
+
+        var p2 = document.createElement("p");
+        p2.className = "mt-3 text-xs text-gray-400";
+        p2.textContent = "💬 Chatbox — Settings → Model → Add Custom Provider:";
+        body.appendChild(p2);
+        var cb = document.createElement("div");
+        cb.className = "font-mono-g mt-2 rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] leading-relaxed text-gray-300";
+        cb.textContent = "API Host: " + API_BASE + "\nAPI Path: /chat/completions\nAPI Key: sk-aikeys-ВАШ_КЛЮЧ\nModel: " + m.id;
+        body.appendChild(cb);
+
+        var p3 = document.createElement("p");
+        p3.className = "mt-3 text-xs text-gray-400";
+        p3.textContent = "🌐 Сайт / JS-код:";
+        body.appendChild(p3);
+        body.appendChild(codeBlock(jsCode(m.id), "JS-код"));
+
+        card.appendChild(body);
+        return card;
+      }
+
+      function renderCatalog() {
+        var grid = $("catalog-grid");
+        var q = ($("model-search").value || "").trim().toLowerCase();
+        var sort = $("model-sort").value;
+        var items = CATALOG.filter(function (m) { return !q || m.id.toLowerCase().indexOf(q) !== -1; });
+        if (sort === "price-asc") items.sort(function (a, b) { return a.coefficient - b.coefficient; });
+        else if (sort === "price-desc") items.sort(function (a, b) { return b.coefficient - a.coefficient; });
+        else items.sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+        grid.innerHTML = "";
+        items.forEach(function (m) { grid.appendChild(catalogCard(m)); });
+        $("catalog-count").textContent = "Показано " + items.length + " из " + CATALOG.length + " моделей";
+      }
+
+      function loadCatalog(manual) {
+        $("catalog-skeleton").classList.remove("hidden");
+        $("catalog-grid").classList.add("hidden");
+        $("catalog-error").classList.add("hidden");
+        fetchT(API_BASE + "/api/models", { method: "GET" }, CHECK_TIMEOUT_MS)
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("status " + r.status)); })
+          .then(function (j) {
+            CATALOG = (j.data || []).map(function (m) {
+              return { id: m.id, coefficient: m.coefficient || 1 };
+            });
+            loadCatalog._loaded = true;
+            $("catalog-skeleton").classList.add("hidden");
+            $("catalog-grid").classList.remove("hidden");
+            renderCatalog();
+            if (manual) showToast("Справочник обновлён", true);
+          })
+          .catch(function (err) {
+            console.error("catalog error:", err);
+            $("catalog-skeleton").classList.add("hidden");
+            var e = $("catalog-error");
+            e.textContent = "Не удалось загрузить справочник — сервер просыпается, попробуйте ещё раз через 30 секунд.";
+            e.classList.remove("hidden");
+          });
+      }
+
       // ---------- Модальные окна ----------
       var MODAL_TEXTS = {
         privacy: {
@@ -1946,12 +2163,12 @@
             { t: "p", s: "Проверка баланса ключа:" },
             { t: "code", s: "curl \"https://radis-76-my-api-gateway.hf.space/api/check?key=sk-aikeys-ВАШ_КЛЮЧ\"" },
             { t: "p", s: "cURL — чат-запрос:" },
-            { t: "code", s: "curl https://radis-76-my-api-gateway.hf.space/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"all\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'" },
+            { t: "code", s: "curl https://radis-76-my-api-gateway.hf.space/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"deepseek-flash\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'" },
             { t: "p", s: "Python (OpenAI SDK):" },
-            { t: "code", s: "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"https://radis-76-my-api-gateway.hf.space/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"all\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)" },
+            { t: "code", s: "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"https://radis-76-my-api-gateway.hf.space/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"deepseek-flash\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)" },
             { t: "p", s: "JavaScript (fetch):" },
-            { t: "code", s: "const r = await fetch(\n  \"https://radis-76-my-api-gateway.hf.space/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"all\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);" },
-            { t: "p", s: "Стриминг: передайте \"stream\": true и читайте SSE-события. Никогда не публикуйте свой ключ в открытых чатах." }
+            { t: "code", s: "const r = await fetch(\n  \"https://radis-76-my-api-gateway.hf.space/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"deepseek-flash\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);" },
+            { t: "p", s: "Полный список моделей с коэффициентами — во вкладке «📚 Модели». Списание = токены ответа × коэффициент модели. Никогда не публикуйте свой ключ в открытых чатах." }
           ]
         }
       };
@@ -2185,6 +2402,9 @@
         $("chat-stop").addEventListener("click", stopChat);
         $("chat-key").addEventListener("change", loadChatModels);
         $("refresh-balance").addEventListener("click", function () { checkKey(); });
+        $("catalog-refresh").addEventListener("click", function () { loadCatalog(true); });
+        $("model-search").addEventListener("input", renderCatalog);
+        $("model-sort").addEventListener("change", renderCatalog);
         $("checks-filter-ok").addEventListener("change", renderChecks);
         $("checks-clear").addEventListener("click", function () {
           try { localStorage.removeItem("aikeys_checks"); } catch (e) {}
@@ -2265,7 +2485,7 @@
           }
         }
 
-        var PANEL_ORDER = ["home", "dashboard", "stats", "playground"];
+        var PANEL_ORDER = ["home", "dashboard", "stats", "playground", "models"];
         var touchX = null, touchY = null;
         document.addEventListener("touchstart", function (e) {
           if (e.target.closest("input, textarea, select, .chat-window-bg, table")) return;
@@ -2304,6 +2524,7 @@
           { label: "🔐 Личный кабинет", fn: function () { showPanel("dashboard"); } },
           { label: "📊 Статистика", fn: function () { showPanel("stats"); } },
           { label: "🎮 Песочница", fn: function () { showPanel("playground"); } },
+          { label: "📚 Справочник моделей", fn: function () { showPanel("models"); } },
           { label: "✅ Проверить баланс", fn: function () { showPanel("dashboard"); setTimeout(function () { $("key-input").focus(); }, 350); } },
           { label: "📖 Инструкция по API", fn: function () { openModal("docs"); } },
           { label: "📜 Политика конфиденциальности", fn: function () { openModal("privacy"); } },
