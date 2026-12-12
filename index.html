@@ -215,6 +215,35 @@
     .status-ok  { color: #6EE7B7; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.3); }
     .status-err { color: #FCA5A5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); }
 
+    /* ---------- Песочница (чат) ---------- */
+    .chat-bubble { padding: .65rem 1rem; border-radius: 1rem; font-size: .875rem; line-height: 1.55; word-break: break-word; }
+    .chat-user {
+      background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(109,40,217,.9));
+      color: #fff; border-bottom-right-radius: .3rem;
+      box-shadow: 0 4px 14px rgba(124,58,237,.35);
+    }
+    .chat-ai {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.1);
+      color: #E5E7EB; border-bottom-left-radius: .3rem;
+      backdrop-filter: blur(8px);
+    }
+    .chat-error {
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.35);
+      color: #FCA5A5; padding: .65rem 1rem; border-radius: 1rem; font-size: .8rem;
+    }
+    .typing-dots span { display: inline-block; animation: blink 1.2s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: .2s; }
+    .typing-dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 9999px;
+      background: #34D399; box-shadow: 0 0 10px #34D399;
+      animation: pulse-dot 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
     /* ---------- Появление секций ---------- */
     .reveal {
       opacity: 0;
@@ -270,6 +299,7 @@
       </a>
       <div class="flex items-center gap-2">
         <a href="#dashboard" class="btn btn-ghost hidden rounded-xl px-4 py-2 text-sm font-medium text-gray-300 sm:block">Личный кабинет</a>
+        <a href="#playground" class="btn btn-ghost hidden rounded-xl px-4 py-2 text-sm font-medium text-gray-300 md:block">🎮 Песочница</a>
         <a href="#dashboard" class="btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white">Проверить баланс</a>
       </div>
     </nav>
@@ -324,6 +354,36 @@
           <span class="chip flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-gray-200">
             <span class="dot h-2 w-2 rounded-full text-violet-400" style="background:#A78BFA"></span>DeepSeek
           </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЖИВАЯ СТАТИСТИКА -->
+    <section class="mx-auto max-w-5xl px-4 pb-6 sm:px-6">
+      <div class="glass glass-glow reveal px-5 py-5 sm:px-8">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-gray-500">Статистика шлюза</p>
+          <span class="flex items-center gap-2 text-[11px] text-gray-500">
+            <span class="live-dot"></span>в реальном времени
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-5 sm:grid-cols-4">
+          <div class="text-center">
+            <p id="stat-keys" class="font-mono-g text-2xl font-bold text-white sm:text-3xl">—</p>
+            <p class="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">🔑 Ключей</p>
+          </div>
+          <div class="text-center">
+            <p id="stat-active" class="font-mono-g text-2xl font-bold text-emerald-400 sm:text-3xl">—</p>
+            <p class="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">✅ Активны</p>
+          </div>
+          <div class="text-center">
+            <p id="stat-tokens" class="gradient-title font-mono-g text-2xl font-bold sm:text-3xl">—</p>
+            <p class="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">⚡ Токенов обработано</p>
+          </div>
+          <div class="text-center">
+            <p id="stat-sources" class="font-mono-g text-2xl font-bold text-cyan-400 sm:text-3xl">—</p>
+            <p class="mt-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">🛰 Источников</p>
+          </div>
         </div>
       </div>
     </section>
@@ -436,6 +496,45 @@
             </div>
             <p id="history-empty" class="hidden py-6 text-center text-sm text-gray-500">Запросов пока не было</p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПЕСОЧНИЦА -->
+    <section id="playground" class="mx-auto max-w-5xl scroll-mt-20 px-4 pb-24 sm:px-6">
+      <div class="glass glass-glow reveal p-5 sm:p-8">
+        <div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-xl font-bold text-white sm:text-2xl">🎮 Песочница</h2>
+            <p class="mt-1 text-sm text-gray-400">Проверьте ключ в деле — задайте вопрос модели напрямую</p>
+          </div>
+          <span class="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono-g text-[11px] text-gray-400 sm:mt-0">
+            POST /v1/chat/completions
+          </span>
+        </div>
+
+        <div class="relative mt-6">
+          <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"/></svg>
+          </span>
+          <input id="chat-key" type="password" spellcheck="false" autocomplete="off"
+                 placeholder="sk-aikeys-..."
+                 class="input font-mono-g w-full rounded-xl py-3.5 pl-12 pr-4 text-sm text-white placeholder:text-gray-600" />
+        </div>
+
+        <div id="chat-window" class="mt-4 flex h-[380px] flex-col gap-3 overflow-y-auto rounded-xl border border-white/8 bg-white/[.03] p-4">
+          <p id="chat-placeholder" class="m-auto text-center text-sm text-gray-600">💬 Начните диалог — ответ появится здесь</p>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input id="chat-input" type="text" spellcheck="false" autocomplete="off"
+                 placeholder="Введите сообщение для модели..."
+                 class="input flex-1 rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-600" />
+          <button id="chat-send" type="button"
+                  class="btn btn-primary flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white sm:min-w-[140px]">
+            Отправить
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5"/></svg>
+          </button>
         </div>
       </div>
     </section>
@@ -696,6 +795,133 @@
       const saved = localStorage.getItem('aikeys_key');
       if (saved) keyInput.value = saved;
     } catch {}
+
+    /* ====== Живая статистика (обновление раз в 30 секунд) ====== */
+    const animatedNums = new Map();
+    function animateNumber(el, target) {
+      if (!isFinite(target)) { el.textContent = '—'; return; }
+      const from = animatedNums.get(el);
+      if (from === undefined) { el.textContent = target.toLocaleString('ru-RU'); animatedNums.set(el, target); return; }
+      if (from === target) { el.textContent = target.toLocaleString('ru-RU'); return; }
+      const t0 = performance.now();
+      const dur = 800;
+      function step(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        el.textContent = Math.round(from + (target - from) * eased).toLocaleString('ru-RU');
+        if (t < 1) requestAnimationFrame(step);
+        else animatedNums.set(el, target);
+      }
+      requestAnimationFrame(step);
+    }
+
+    async function loadStats() {
+      try {
+        const resp = await fetch(API_BASE + '/api/stats');
+        if (!resp.ok) return;
+        const s = await resp.json();
+        animateNumber($('stat-keys'), Number(s.total_keys));
+        animateNumber($('stat-active'), Number(s.active_keys));
+        animateNumber($('stat-tokens'), Number(s.total_tokens_processed));
+        animateNumber($('stat-sources'), Number(s.sources_count));
+      } catch {}
+    }
+    loadStats();
+    setInterval(loadStats, 30000);
+
+    /* ====== Песочница: мини-чат ====== */
+    const chatWindow = $('chat-window');
+    const chatInput = $('chat-input');
+    const chatSend = $('chat-send');
+    const chatKey = $('chat-key');
+
+    try {
+      const savedKey = localStorage.getItem('aikeys_key');
+      if (savedKey && !chatKey.value) chatKey.value = savedKey;
+    } catch {}
+
+    function chatScroll() { chatWindow.scrollTop = chatWindow.scrollHeight; }
+
+    function addChatEl(el) {
+      const ph = $('chat-placeholder');
+      if (ph) ph.remove();
+      chatWindow.appendChild(el);
+      chatScroll();
+    }
+
+    function chatBubble(kind, text) {
+      const wrap = document.createElement('div');
+      if (kind === 'user') {
+        wrap.className = 'flex justify-end';
+        wrap.innerHTML = '<div class="chat-bubble chat-user max-w-[85%]"></div>';
+      } else if (kind === 'ai') {
+        wrap.className = 'flex justify-start';
+        wrap.innerHTML = '<div class="chat-bubble chat-ai max-w-[85%] whitespace-pre-wrap"></div>';
+      } else {
+        wrap.className = 'flex justify-start';
+        wrap.innerHTML = '<div class="chat-error max-w-[85%]"></div>';
+      }
+      wrap.firstChild.textContent = text;
+      addChatEl(wrap);
+    }
+
+    let typingEl = null;
+    function showTyping() {
+      typingEl = document.createElement('div');
+      typingEl.className = 'flex justify-start';
+      typingEl.innerHTML = '<div class="chat-bubble chat-ai">ИИ печатает<span class="typing-dots"><span>.</span><span>.</span><span>.</span></span></div>';
+      addChatEl(typingEl);
+    }
+    function hideTyping() { if (typingEl) { typingEl.remove(); typingEl = null; } }
+
+    async function sendChat() {
+      const key = chatKey.value.trim();
+      const text = chatInput.value.trim();
+      if (!key) { chatBubble('error', 'Введите API-ключ в поле выше'); chatKey.focus(); return; }
+      if (!text) { chatBubble('error', 'Введите сообщение'); chatInput.focus(); return; }
+
+      chatBubble('user', text);
+      chatInput.value = '';
+      chatSend.disabled = true;
+      chatSend.classList.add('opacity-70');
+      showTyping();
+      try {
+        const resp = await fetch(API_BASE + '/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + key,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'all',
+            messages: [{ role: 'user', content: text }],
+            stream: false,
+          }),
+        });
+        if (resp.status === 200) {
+          const data = await resp.json();
+          const content = data && data.choices && data.choices[0] && data.choices[0].message
+            ? data.choices[0].message.content : '';
+          chatBubble('ai', content || '(пустой ответ от модели)');
+          return;
+        }
+        if (resp.status === 401) chatBubble('error', 'Ключ недействителен или заблокирован (401)');
+        else if (resp.status === 429) chatBubble('error', 'Лимит токенов исчерпан. Обратитесь к администратору (429)');
+        else if (resp.status === 502 || resp.status === 503) chatBubble('error', 'Сервер временно недоступен. Подождите 30 секунд — идет пробуждение сервера (' + resp.status + ')');
+        else chatBubble('error', 'Ошибка сети. Проверьте подключение (' + resp.status + ')');
+      } catch (err) {
+        chatBubble('error', 'Ошибка сети. Проверьте подключение');
+      } finally {
+        hideTyping();
+        chatSend.disabled = false;
+        chatSend.classList.remove('opacity-70');
+      }
+    }
+
+    chatSend.addEventListener('click', sendChat);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+    });
 
     /* Появление секций при скролле */
     const io = new IntersectionObserver((entries) => {
