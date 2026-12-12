@@ -512,8 +512,59 @@ with gr.Blocks(title="Admin") as demo:
 def gpu_check():
     return "✅ ZeroGPU активен"
 
+# Зеркало API под префиксом /gradio_api: SSR-фронт раннера HF проксирует к
+# Python только пути /gradio_api/*, остальные отдаёт как SPA-заглушку.
+# Клонируем чистые APIRoute (include_router обернул бы их в _IncludedRouter,
+# который перехватывает /gradio_api/* и затирает служебные роуты gradio).
+from fastapi.routing import APIRoute as _APIRoute
+
+_gateway_routes = [r for r in api.router.routes if isinstance(r, _APIRoute)]
+_gateway_routes += [
+    _APIRoute(
+        "/gradio_api" + r.path,
+        endpoint=r.endpoint,
+        methods=sorted(r.methods or []),
+        name=r.name,
+        include_in_schema=False,
+    )
+    for r in list(_gateway_routes)
+]
+
 demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
+
+# demo.launch() создаёт собственное внутреннее FastAPI-приложение без наших
+# API-роутов. Внедряем их в обслуживающее приложение через обёртку над
+# App.create_app (тем же приёмом пользуется сам пакет spaces).
+from gradio.routes import App as _GradioApp
+
+def _inject_gateway_routes(target):
+    if target is None:
+        return False
+    try:
+        router = getattr(target, "router", None)
+        if router is None:
+            print("[INIT] API route injection skipped: target has no router")
+            return False
+        paths = [getattr(r, "path", None) for r in router.routes]
+        if "/api/stats" in paths:
+            print("[INIT] Gateway API routes already present")
+            return True
+        router.routes[0:0] = list(_gateway_routes)
+        print(f"[INIT] Injected {len(_gateway_routes)} gateway API routes into the serving app")
+        return True
+    except Exception as e:
+        print(f"[INIT] API route injection failed: {e}")
+        return False
+
+_original_create_app = _GradioApp.create_app
+
+def _create_app_with_gateway_api(*args, **kwargs):
+    app = _original_create_app(*args, **kwargs)
+    _inject_gateway_routes(app)
+    return app
+
+_GradioApp.create_app = _create_app_with_gateway_api
 
 # Запуск в штатном режиме HF: gradio сам разруливает схему Node-прокси/портов
 # из переменных окружения раннера. Явные server_name/server_port/ssr_mode здесь
