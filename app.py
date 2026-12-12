@@ -460,7 +460,7 @@ def ui_test_source(index: float) -> str:
     except Exception as e:
         return f"❌ {s['label']}: {e}"
 
-# ---------- ZeroGPU ----------
+# ---------- ZeroGPU (stub wired to hidden Gradio event) ----------
 @spaces.GPU
 def gpu_check():
     return "✅ ZeroGPU активен"
@@ -507,7 +507,7 @@ with gr.Blocks(title="Admin") as demo:
     keys_btn.click(ui_all_keys, outputs=[keys_table])
     test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
 
-# ---------- ZeroGPU ----------
+# ---------- ZeroGPU (stub wired to hidden Gradio event) ----------
 @spaces.GPU
 def gpu_check():
     return "✅ ZeroGPU активен"
