@@ -2,3 +2,4 @@ httpx
 gradio
 spaces
 supabase
+uvicorn

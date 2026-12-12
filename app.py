@@ -515,55 +515,30 @@ def gpu_check():
 demo.queue(default_concurrency_limit=4)
 app = gr.mount_gradio_app(api, demo, path="/")
 
-# demo.launch() создаёт собственное внутреннее FastAPI-приложение, в котором нет
-# наших API-роутов, а ZeroGPU-раннер HF обслуживает приложение только через
-# launch(). Внедряем роуты шлюза в обслуживающее приложение через обёртку над
-# App.create_app (тем же приёмом пользуется сам пакет spaces).
-from gradio.routes import App as _GradioApp
-
-_gateway_routes = list(api.router.routes)
-
-def _inject_gateway_routes(target):
-    if target is None:
-        return False
-    try:
-        router = getattr(target, "router", None)
-        if router is None:
-            print("[INIT] API route injection skipped: target has no router")
-            return False
-        paths = [getattr(r, "path", None) for r in router.routes]
-        if "/api/stats" in paths:
-            print("[INIT] Gateway API routes already present")
-            return True
-        router.routes[0:0] = list(_gateway_routes)
-        print(f"[INIT] Injected {len(_gateway_routes)} gateway API routes into the serving app")
-        return True
-    except Exception as e:
-        print(f"[INIT] API route injection failed: {e}")
-        return False
-
-_original_create_app = _GradioApp.create_app
-
-def _create_app_with_gateway_api(*args, **kwargs):
-    app = _original_create_app(*args, **kwargs)
-    _inject_gateway_routes(app)
-    return app
-
-_GradioApp.create_app = _create_app_with_gateway_api
+# Обслуживаем одно объединённое приложение (API-роуты + админка Gradio) напрямую
+# через uvicorn. demo.launch() здесь не используется: он поднимает собственное
+# внутреннее приложение без наших API-роутов и жёстко конфликтует за порт 7860,
+# который на HF занят до старта приложения. Порт ждём в цикле — если старый
+# экземпляр ещё держит 7860, новый стартует, как только он освободится.
+def _wait_for_port(port: int, timeout: int = 600) -> None:
+    import socket
+    import time
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        s = socket.socket()
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+            s.close()
+            return
+        except OSError:
+            s.close()
+            print(f"[INIT] port {port} is busy, retrying in 3s...")
+            time.sleep(3)
+    raise RuntimeError(f"port {port} is still busy after {timeout}s")
 
 if __name__ == "__main__":
-    try:
-        demo.launch(
-            server_name="0.0.0.0",
-            server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")),
-            show_error=True,
-            ssr_mode=False
-        )
-    except OSError as e:
-        print(f"[INIT] launch on the configured port failed ({e}); retrying with an auto-selected port")
-        demo.launch(
-            server_name="0.0.0.0",
-            show_error=True,
-            ssr_mode=False
-        )
-    _inject_gateway_routes(getattr(demo, "server_app", None) or getattr(demo, "app", None))
+    import uvicorn
+
+    _wait_for_port(int(os.environ.get("GRADIO_SERVER_PORT", "7860")))
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")), log_level="warning")
