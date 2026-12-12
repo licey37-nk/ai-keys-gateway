@@ -2115,6 +2115,14 @@
         $("catalog-grid").classList.add("hidden");
         $("catalog-error").classList.add("hidden");
         fetchT(API_BASE + "/api/models", { method: "GET" }, CHECK_TIMEOUT_MS)
+          .catch(function (firstErr) {
+            console.error("catalog /api/models error:", firstErr);
+            var chatKey = $("chat-key").value.trim();
+            if (chatKey.startsWith(KEY_PREFIX) && chatKey.length >= 20) {
+              return fetchT(API_BASE + "/v1/models", { headers: { "Authorization": "Bearer " + chatKey } }, CHECK_TIMEOUT_MS);
+            }
+            throw firstErr;
+          })
           .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("status " + r.status)); })
           .then(function (j) {
             CATALOG = (j.data || []).map(function (m) {
@@ -2159,15 +2167,15 @@
           title: "📖 Инструкция по API",
           raw: [
             { t: "p", s: "Шлюз полностью совместим с OpenAI API. Base URL:" },
-            { t: "code", s: "https://radis-76-my-api-gateway.hf.space/v1" },
+            { t: "code", s: API_BASE + "/v1" },
             { t: "p", s: "Проверка баланса ключа:" },
-            { t: "code", s: "curl \"https://radis-76-my-api-gateway.hf.space/api/check?key=sk-aikeys-ВАШ_КЛЮЧ\"" },
+            { t: "code", s: "curl \"" + API_BASE + "/api/check?key=sk-aikeys-ВАШ_КЛЮЧ\"" },
             { t: "p", s: "cURL — чат-запрос:" },
-            { t: "code", s: "curl https://radis-76-my-api-gateway.hf.space/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"deepseek-flash\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'" },
+            { t: "code", s: "curl " + API_BASE + "/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"deepseek-flash\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'" },
             { t: "p", s: "Python (OpenAI SDK):" },
-            { t: "code", s: "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"https://radis-76-my-api-gateway.hf.space/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"deepseek-flash\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)" },
+            { t: "code", s: "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"" + API_BASE + "/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"deepseek-flash\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)" },
             { t: "p", s: "JavaScript (fetch):" },
-            { t: "code", s: "const r = await fetch(\n  \"https://radis-76-my-api-gateway.hf.space/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"deepseek-flash\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);" },
+            { t: "code", s: "const r = await fetch(\n  \"" + API_BASE + "/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"deepseek-flash\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);" },
             { t: "p", s: "Полный список моделей с коэффициентами — во вкладке «📚 Модели». Списание = токены ответа × коэффициент модели. Никогда не публикуйте свой ключ в открытых чатах." }
           ]
         }
@@ -2217,7 +2225,7 @@
 
       // ---------- Терминал ----------
       var TERM_LINES = [
-        "$ curl https://radis-76-my-api-gateway.hf.space/v1/chat/completions \\",
+        "$ curl " + API_BASE + "/v1/chat/completions \\",
         "    -H \"Authorization: Bearer sk-aikeys-***\" \\",
         "    -d '{\"model\": \"all\", \"messages\": [...], \"stream\": true}'",
         "",
