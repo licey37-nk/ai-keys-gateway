@@ -5,7 +5,7 @@ import secrets
 import hashlib
 import threading
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 from collections import defaultdict
 from supabase import create_client, Client
 
@@ -60,10 +60,12 @@ def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
 def _default_data() -> Dict[str, Any]:
+    pwd = os.environ.get("ADMIN_PASSWORD", secrets.token_urlsafe(12))
+    print("[INIT] Admin password generated. Set ADMIN_PASSWORD env var to control it.")
     return {
         "sources": [],
         "subkeys": [],
-        "admin_password_hash": hash_password("adm123"),
+        "admin_password_hash": hash_password(pwd),
     }
 
 def load_data() -> Dict[str, Any]:
@@ -114,17 +116,25 @@ def subkey_remaining(k: Dict[str, Any]) -> int:
     return max(0, int(k["limit"]) - int(k["used"]))
 
 def source_remaining(s: Dict[str, Any]) -> int:
-    return max(0, int(s["total_tokens"]) - int(s["used_tokens"]))
+    return max(0, int(s["total_tokens"]) - int(s["used_tokens"]) - int(s.get("allocated_tokens", 0)))
 
 def clean_base_url(url: str) -> str:
     url = url.strip().rstrip("/")
-    if url.endswith("/v1"):
+    if url.endswith("/v1/chat/completions"):
+        url = url[:-len("/v1/chat/completions")].rstrip("/")
+    elif url.endswith("/chat/completions"):
+        url = url[:-len("/chat/completions")].rstrip("/")
+    elif url.endswith("/v1"):
         url = url[:-3].rstrip("/")
     return url
 
 # ---------- FASTAPI API ----------
 api = FastAPI(title="AI Keys Gateway")
-api.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+ALLOWED_ORIGINS = os.environ.get(
+    "ALLOWED_ORIGINS",
+    "https://licey37-nk.github.io,http://localhost:3000,http://127.0.0.1:5500"
+).split(",")
+api.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 def _auth_key(authorization: Optional[str]) -> str:
     if not authorization:
@@ -143,7 +153,7 @@ async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
         raise HTTPException(status_code=401, detail="Invalid API key")
     rem = subkey_remaining(sk)
     if rem <= 0:
-        raise HTTPException(status_code=429, detail="Token limit exceeded")
+        raise HTTPException(status_code=402, detail="Token limit exceeded")
     return {
         "status": "ok", "remaining": rem, "limit": int(sk["limit"]),
         "used": int(sk["used"]), "model": sk.get("model", "all"),
@@ -176,9 +186,14 @@ async def list_models(authorization: Optional[str] = Header(None)):
     if not sk or not sk.get("active", True):
         raise HTTPException(status_code=401, detail="Invalid API key")
     if subkey_remaining(sk) <= 0:
-        raise HTTPException(status_code=429, detail="Token limit exceeded")
+        raise HTTPException(status_code=402, detail="Token limit exceeded")
 
-    data = [{"id": m, "object": "model", "owned_by": "gateway", "coefficient": MODEL_COEFFICIENTS[m]} for m in MODEL_COEFFICIENTS.keys()]
+    allowed = sk.get("model") or "all"
+    if allowed == "all":
+        model_ids = list(MODEL_COEFFICIENTS.keys())
+    else:
+        model_ids = [allowed] if allowed in MODEL_COEFFICIENTS else []
+    data = [{"id": m, "object": "model", "owned_by": "gateway", "coefficient": MODEL_COEFFICIENTS[m]} for m in model_ids]
     return {"object": "list", "data": data}
 
 @api.post("/v1/chat/completions")
@@ -189,7 +204,7 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     if not sk or not sk.get("active", True):
         raise HTTPException(status_code=401, detail="Invalid API key")
     if subkey_remaining(sk) <= 0:
-        raise HTTPException(status_code=429, detail="Token limit exceeded")
+        raise HTTPException(status_code=402, detail="Token limit exceeded")
 
     try:
         body = await request.json()
@@ -206,23 +221,51 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
 
     stream = bool(body.get("stream", False))
     messages = body.get("messages", [])
+    if stream:
+        body["stream_options"] = {"include_usage": True}
 
-    candidates = [s for s in d["sources"] if source_remaining(s) > 0]
-    if not candidates:
+    bound_source_id = sk.get("source_id")
+
+    def _pick_src(exclude_ids=None):
+        exclude_ids = exclude_ids or set()
+        if bound_source_id:
+            pool = [s for s in d["sources"] if s["id"] == bound_source_id
+                    and s["id"] not in exclude_ids and source_remaining(s) > 0]
+        else:
+            pool = [s for s in d["sources"] if s["id"] not in exclude_ids
+                    and source_remaining(s) > 10000]
+        if not pool:
+            return None
+        return pool[0]
+
+    src = _pick_src()
+    if not src:
         raise HTTPException(status_code=503, detail="No available upstream source")
-    idx = ROUND_ROBIN_COUNTER[req_model] % len(candidates)
-    ROUND_ROBIN_COUNTER[req_model] += 1
-    src = candidates[idx]
 
     upstream_url = clean_base_url(src["base_url"]) + "/v1/chat/completions"
     headers = {"Authorization": f"Bearer {src['api_key']}", "Content-Type": "application/json"}
 
     if not stream:
-        async with httpx.AsyncClient(timeout=120.0) as client:
-            r = await client.post(upstream_url, headers=headers, json=body)
-        if r.status_code >= 400:
-            return JSONResponse(status_code=r.status_code, content=r.json())
-        data = r.json()
+        tried_ids = set()
+        last_resp = None
+        while True:
+            src = _pick_src(exclude_ids=tried_ids)
+            if not src:
+                if last_resp is not None:
+                    return JSONResponse(status_code=last_resp.status_code, content=last_resp.json())
+                raise HTTPException(status_code=503, detail="No available upstream source")
+            tried_ids.add(src["id"])
+            upstream_url = clean_base_url(src["base_url"]) + "/v1/chat/completions"
+            headers = {"Authorization": f"Bearer {src['api_key']}", "Content-Type": "application/json"}
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                r = await client.post(upstream_url, headers=headers, json=body)
+            if r.status_code in (401, 403, 429):
+                last_resp = r
+                continue
+            if r.status_code >= 400:
+                return JSONResponse(status_code=r.status_code, content=r.json())
+            data = r.json()
+            break
 
         usage = data.get("usage") or {}
         raw_tokens = int(usage.get("total_tokens", 10))
@@ -268,7 +311,7 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                         else:
                             if line.strip(): yield line + "\n\n"
             if collected == 0:
-                collected = 10
+                collected = max(10, sum(len(str(m.get("content", ""))) for m in messages) // 4)
 
             coeff = MODEL_COEFFICIENTS.get(req_model, 1.0)
             billed_tokens = int(collected * coeff)
@@ -304,7 +347,7 @@ def ui_add_source(base_url: str, api_key: str, total_tokens: float):
     d["sources"].append({
         "id": uuid.uuid4().hex[:12], "label": base_url.split("//")[-1].split("/")[0],
         "base_url": clean_base_url(base_url), "api_key": api_key.strip(),
-        "total_tokens": total, "used_tokens": 0, "created": datetime.utcnow().isoformat(),
+        "total_tokens": total, "used_tokens": 0, "created": datetime.now(timezone.utc).isoformat(),
     })
     save_data(d)
     return f"✅ Источник добавлен. Всего: {len(d['sources'])}."
@@ -325,13 +368,15 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
     slice_total = int(rem * pct / 100.0)
     if slice_total < cnt: return "❌ Доля мала.", []
     per = slice_total // cnt
+    if per <= 0: return "❌ Доля слишком мала для такого числа частей.", []
+    src["allocated_tokens"] = int(src.get("allocated_tokens", 0)) + per * cnt
     model_val = (model or "all").strip() or "all"
     created = []
     for _ in range(cnt):
         key = gen_key()
         d["subkeys"].append({
             "key": key, "source_id": src["id"], "model": model_val,
-            "limit": per, "used": 0, "created": datetime.utcnow().isoformat(), "active": True,
+            "limit": per, "used": 0, "created": datetime.now(timezone.utc).isoformat(), "active": True,
         })
         created.append([key, per, model_val])
     save_data(d)
@@ -340,6 +385,24 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
 def ui_all_keys():
     d = load_data()
     return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", "✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔"] for k in d["subkeys"]]
+
+def ui_test_source(index: float) -> str:
+    d = load_data()
+    try:
+        idx = int(index) - 1
+    except Exception:
+        return "❌ Некорректный номер."
+    if idx < 0 or idx >= len(d["sources"]):
+        return "❌ Нет такого донора."
+    s = d["sources"][idx]
+    url = clean_base_url(s["base_url"]) + "/v1/models"
+    try:
+        r = httpx.get(url, headers={"Authorization": f"Bearer {s['api_key']}"}, timeout=20.0)
+        if r.status_code == 200:
+            return f"✅ {s['label']}: 200 OK"
+        return f"⚠️ {s['label']}: HTTP {r.status_code}"
+    except Exception as e:
+        return f"❌ {s['label']}: {e}"
 
 # ---------- GRADIO BLOCKS ----------
 with gr.Blocks(title="Admin") as demo:
@@ -354,6 +417,10 @@ with gr.Blocks(title="Admin") as demo:
                 src_add = gr.Button("➕ Добавить", variant="primary")
                 src_msg = gr.Textbox(label="Статус", interactive=False)
                 src_table = gr.Dataframe(headers=["#", "Метка", "Остаток / Всего"], interactive=False)
+                with gr.Row():
+                    test_idx = gr.Number(label="Номер донора для теста", value=1)
+                    test_btn = gr.Button("🔍 Тест донора")
+                test_msg = gr.Textbox(label="Результат теста", interactive=False)
 
             with gr.Column():
                 gr.Markdown("### 2. Нарезать ключи")
@@ -374,6 +441,7 @@ with gr.Blocks(title="Admin") as demo:
     src_add.click(ui_add_source, inputs=[src_url, src_key, src_total], outputs=[src_msg])
     cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
     keys_btn.click(ui_all_keys, outputs=[keys_table])
+    test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
 
 # ---------- ZeroGPU ----------
 @spaces.GPU
