@@ -340,6 +340,7 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                                     delta = obj["choices"][0].get("delta", {})
                                     if delta.get("content"):
                                         completion_text += delta["content"]
+                                        chunk_count += 1
                                 if obj.get("usage"):
                                     u = obj["usage"]
                                     collected_in = int(u.get("prompt_tokens", collected_in))
