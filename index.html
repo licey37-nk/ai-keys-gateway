@@ -34,6 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="config.js?v=2"></script>
+  <script>try { if (localStorage.getItem("aikeys_theme") === "light") document.documentElement.classList.add("light"); } catch (e) {}</script>
   <style>
     :root {
       --bg: #090B10;
@@ -542,6 +543,71 @@
     @media (prefers-reduced-motion: reduce) {
       .flip-card, .star { animation: none; }
     }
+
+    /* ---------- История чатов ---------- */
+    .chat-history {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 300px; max-width: 85vw;
+      z-index: 70;
+      border-radius: 0;
+      transform: translateX(-110%);
+      transition: transform .3s ease;
+      display: flex; flex-direction: column;
+    }
+    .chat-history.open { transform: translateX(0); }
+    .history-item {
+      display: block; width: 100%; text-align: left;
+      padding: .6rem .75rem; border-radius: .6rem;
+      font-size: .82rem; color: var(--text-dim);
+      border: 1px solid transparent;
+      transition: background .2s, color .2s, border-color .2s;
+      cursor: pointer;
+    }
+    .history-item:hover { background: rgba(124,58,237,.1); color: var(--text); }
+    .history-item.active { background: rgba(124,58,237,.14); border-color: rgba(124,58,237,.35); color: var(--text); }
+    .balance-chip { transition: color .3s, border-color .3s, background .3s; }
+    .balance-chip.low { color: #FCA5A5; border-color: rgba(239,68,68,.45); background: rgba(239,68,68,.1); }
+    .balance-chip.low #chat-balance-val { color: inherit; }
+    html.light .balance-chip.low { color: #B91C1C; }
+
+    /* ---------- Светлая тема ---------- */
+    html.light { --bg: #F2F5FA; --text: #1E293B; --text-dim: #64748B; color-scheme: light; }
+    html.light body { background-color: var(--bg); }
+    html.light .blob-violet { background: radial-gradient(circle, rgba(124,58,237,.16) 0%, rgba(124,58,237,0) 70%); }
+    html.light .blob-cyan { background: radial-gradient(circle, rgba(6,182,212,.14) 0%, rgba(6,182,212,0) 70%); }
+    html.light .blob-center { background: radial-gradient(ellipse, rgba(124,58,237,.1) 0%, rgba(6,182,212,.08) 45%, transparent 75%); }
+    html.light .glass {
+      background: linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,255,255,.74));
+      border-color: rgba(15,23,42,.08);
+      box-shadow: 0 10px 30px rgba(15,23,42,.08), inset 0 1px 0 rgba(255,255,255,.9);
+    }
+    html.light .glass:hover { border-color: rgba(124,58,237,.25); box-shadow: 0 10px 30px rgba(15,23,42,.08), 0 0 26px rgba(124,58,237,.12); }
+    html.light .input { background: rgba(15,23,42,.03); border-color: rgba(15,23,42,.14); color: var(--text); }
+    html.light .input::placeholder { color: #94A3B8; }
+    html.light .btn-ghost { background: rgba(15,23,42,.04); border-color: rgba(15,23,42,.12); }
+    html.light .chip { background: rgba(15,23,42,.03); border-color: rgba(15,23,42,.1); }
+    html.light .tab-btn:hover { background: rgba(15,23,42,.05); }
+    html.light .chat-window-bg { background-color: rgba(241,245,249,.8); background-image: radial-gradient(rgba(15,23,42,.05) 1px, transparent 1px); }
+    html.light .chat-ai { background: rgba(15,23,42,.04); border-color: rgba(15,23,42,.1); }
+    html.light .chat-error { background: rgba(239,68,68,.08); border-color: rgba(239,68,68,.3); color: #B91C1C; }
+    html.light .float-icon { background: rgba(255,255,255,.85); border-color: rgba(15,23,42,.1); }
+    html.light .skeleton { background: linear-gradient(90deg, rgba(15,23,42,.05) 25%, rgba(15,23,42,.1) 50%, rgba(15,23,42,.05) 75%); background-size: 200% 100%; }
+    html.light thead th { border-bottom-color: rgba(15,23,42,.12); }
+    html.light tbody td { border-bottom-color: rgba(15,23,42,.07); }
+    html.light tbody tr:hover { background: rgba(124,58,237,.06); }
+    html.light .progress-track { background: rgba(15,23,42,.08); }
+    html.light .msg-meta { color: #94A3B8; }
+    html.light .terminal { background: #0F172A; border-color: rgba(15,23,42,.2); }
+    html.light .text-white:not(.btn-primary):not(.tab-btn.active):not([class*="from-"]):not(.status-pill) { color: #0F172A; }
+    html.light .text-gray-200 { color: #334155; }
+    html.light .text-gray-300 { color: #475569; }
+    html.light .text-gray-400 { color: #64748B; }
+    html.light .text-gray-500 { color: #64748B; }
+    html.light .text-gray-600 { color: #94A3B8; }
+    html.light [class*="border-white/"] { border-color: rgba(15,23,42,.1); }
+    html.light [class*="bg-white/"]:not(.chat-avatar):not(.chat-user) { background-color: rgba(15,23,42,.04); }
+    html.light pre.font-mono-g { background: #0F172A; }
   </style>
 </head>
 <body class="relative min-h-screen antialiased selection:bg-violet-500/40">
@@ -569,6 +635,7 @@
         <span class="text-[15px] font-bold tracking-tight text-white">AI Keys <span class="text-violet-400">Gateway</span></span>
       </a>
       <div class="flex items-center gap-2">
+        <button id="theme-toggle" type="button" title="Светлая / тёмная тема" class="btn btn-ghost rounded-xl px-3 py-2 text-sm">🌙</button>
         <button id="sound-toggle" type="button" title="Звук кликов" class="btn btn-ghost rounded-xl px-3 py-2 text-sm">🔇</button>
         <a href="#" class="vk-link btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white" target="_blank" rel="noopener">Получить доступ</a>
       </div>
@@ -586,6 +653,7 @@
           <button class="tab-btn" data-panel="stats" type="button">📊 Статистика</button>
           <button class="tab-btn" data-panel="playground" type="button">🎮 Песочница</button>
           <button class="tab-btn" data-panel="models" type="button">📚 Модели</button>
+          <button class="tab-btn" data-panel="docs" type="button">📖 Документация</button>
         </div>
         <p id="crumbs" class="font-mono-g hidden shrink-0 text-xs text-gray-600 md:block">Главная</p>
       </div>
@@ -1039,6 +1107,8 @@
             <span class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 font-mono-g text-[11px] text-gray-400">
               POST /v1/chat/completions
             </span>
+            <button id="history-toggle" type="button" title="История чатов"
+                    class="btn btn-ghost rounded-lg px-3 py-2 text-xs font-semibold text-gray-400">🕘</button>
             <button id="chat-clear" type="button" title="Очистить чат"
                     class="btn btn-ghost rounded-lg p-2 text-gray-400 hover:text-red-300">
               <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
@@ -1066,6 +1136,16 @@
                   class="btn btn-ghost hidden rounded-xl px-4 py-2 text-xs font-semibold text-red-300">⏹ Стоп</button>
         </div>
 
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <div id="chat-balance" class="balance-chip chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 font-mono-g text-[11px] text-gray-300"
+               title="Точный остаток подтягивается с /api/check после каждого ответа">
+            <span class="live-dot"></span>
+            <span>Баланс:</span>
+            <span id="chat-balance-val" class="text-white">—</span>
+            <span id="chat-balance-note" class="hidden font-sans font-semibold">Баланс на исходе</span>
+          </div>
+        </div>
+
         <div id="chat-window" class="chat-window-bg mt-4 flex h-[400px] flex-col gap-3 overflow-y-auto rounded-xl border border-white/8 p-4">
           <p id="chat-placeholder" class="m-auto text-center text-sm text-gray-600">💬 Начните диалог — ответ появится здесь</p>
         </div>
@@ -1081,6 +1161,19 @@
           </button>
         </div>
       </div>
+
+      <!-- История чатов (выдвижная панель) -->
+      <aside id="chat-history" class="chat-history glass" aria-label="История чатов">
+        <div class="flex items-center justify-between border-b border-white/10 p-3">
+          <p class="text-sm font-semibold text-white">🕘 История чатов</p>
+          <button id="history-close" type="button" class="eye-btn rounded-lg p-1.5 text-gray-500">✕</button>
+        </div>
+        <div id="history-list" class="flex-1 space-y-1 overflow-y-auto p-2"></div>
+        <div class="flex gap-2 border-t border-white/10 p-3">
+          <button id="chat-new" type="button" class="btn btn-primary flex-1 rounded-xl px-3 py-2 text-xs font-semibold text-white">🆕 Новый чат</button>
+          <button id="history-clear" type="button" class="btn btn-ghost rounded-xl px-3 py-2 text-xs font-semibold text-gray-300">🗑</button>
+        </div>
+      </aside>
     </section>
 
     <!-- ============ СПРАВОЧНИК МОДЕЛЕЙ ============ -->
@@ -1123,6 +1216,17 @@
         <div id="catalog-error" class="mt-6 hidden rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"></div>
         <div id="catalog-grid" class="mt-6 hidden grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
         <p id="catalog-count" class="mt-4 text-xs text-gray-500"></p>
+      </div>
+    </section>
+
+    <!-- ============ ДОКУМЕНТАЦИЯ ============ -->
+    <section id="docs" data-panel="docs" class="tab-panel hidden mx-auto max-w-4xl px-4 pb-24 pt-6 sm:px-6">
+      <div class="glass glass-glow reveal p-5 sm:p-8">
+        <div class="text-center">
+          <h2 class="text-2xl font-bold text-white sm:text-3xl">📖 Документация</h2>
+          <p class="mt-2 text-sm text-gray-400">Как подключиться к шлюзу: Python, cURL, JavaScript и Node.js — с копированием в один клик</p>
+        </div>
+        <div id="docs-body" class="docs-body mt-8 space-y-10"></div>
       </div>
     </section>
 
@@ -1185,7 +1289,7 @@
       var TG_URL = CFG.TELEGRAM_URL || "https://t.me/";
       var SITE_URL = CFG.SITE_URL || "https://licey37-nk.github.io/ai-keys-gateway/";
 
-      var CRUMB_NAMES = { home: "Главная", pricing: "Тарифы", dashboard: "Кабинет", stats: "Статистика", playground: "Песочница", models: "Модели" };
+      var CRUMB_NAMES = { home: "Главная", pricing: "Тарифы", dashboard: "Кабинет", stats: "Статистика", playground: "Песочница", models: "Модели", docs: "Документация" };
 
       // Хардкод-справочник: карточки рисуются мгновенно, без запросов к серверу
       var MODELS = [
@@ -2015,6 +2119,9 @@
           return;
         }
 
+        historyCapture("user", text);
+        animateChatBalanceDown(text);
+
         var typing = showTyping();
         setChatSending(true);
         $("chat-stop").classList.remove("hidden");
@@ -2050,6 +2157,8 @@
                   typing.appendChild(u);
                 }
                 playMsgSound();
+                historyCapture("ai", content);
+                refreshChatBalance();
               });
             }
             var msg;
@@ -2087,6 +2196,217 @@
             setChatSending(false);
             $("chat-stop").classList.add("hidden");
           });
+      }
+
+      // ---------- Тема ----------
+      function applyTheme(t) {
+        document.documentElement.classList.toggle("light", t === "light");
+        var b = $("theme-toggle");
+        if (b) b.textContent = t === "light" ? "☀️" : "🌙";
+      }
+
+      // ---------- Живой баланс в чате ----------
+      var chatBalShown = null, chatBalRaf = null;
+
+      function modelCoeff() {
+        var sel = $("chat-model");
+        var m = sel && sel.value ? sel.value : "deepseek-flash";
+        for (var i = 0; i < CATALOG.length; i++) {
+          if (CATALOG[i].id === m) return CATALOG[i].coefficient || 1.2;
+        }
+        return 1.2;
+      }
+
+      function setChatBalanceChip(rem) {
+        chatBalShown = rem;
+        var chip = $("chat-balance"), val = $("chat-balance-val"), note = $("chat-balance-note");
+        if (!chip || !val) return;
+        val.textContent = rem === null ? "—" : fmt(rem);
+        var low = rem !== null && rem < 1000;
+        chip.classList.toggle("low", low);
+        if (note) note.classList.toggle("hidden", !low);
+      }
+
+      function animateBalanceTo(target, ms) {
+        if (chatBalShown === null) { setChatBalanceChip(target); return; }
+        var from = chatBalShown;
+        if (target >= from) { setChatBalanceChip(target); return; }
+        if (chatBalRaf) cancelAnimationFrame(chatBalRaf);
+        var start = null;
+        function step(ts) {
+          if (start === null) start = ts;
+          var p = Math.min(1, (ts - start) / (ms || 2000));
+          var eased = 1 - Math.pow(1 - p, 2);
+          setChatBalanceChip(Math.round(from + (target - from) * eased));
+          if (p < 1) chatBalRaf = requestAnimationFrame(step);
+        }
+        chatBalRaf = requestAnimationFrame(step);
+      }
+
+      function animateChatBalanceDown(text) {
+        if (chatBalShown === null) return;
+        var est = Math.max(0, Math.round((text.length / 4) * modelCoeff() * 11));
+        animateBalanceTo(Math.max(0, chatBalShown - est), 2600);
+      }
+
+      function refreshChatBalance() {
+        var key = ($("chat-key").value || "").trim();
+        if (!key.startsWith(KEY_PREFIX) || key.length < 20) return;
+        fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET" }, CHECK_TIMEOUT_MS)
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error("check " + r.status)); })
+          .then(function (data) { setChatBalanceChip(typeof data.remaining === "number" ? data.remaining : null); })
+          .catch(function () {});
+      }
+
+      // ---------- История чатов (localStorage) ----------
+      var HIST_KEY = "aikeys_chat_sessions";
+      var currentSession = null;
+
+      function loadSessions() {
+        try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (e) { return []; }
+      }
+      function saveSessions(list) {
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 15))); } catch (e) {}
+      }
+      function newSessionObj() { return { id: Date.now(), title: "Новый чат", messages: [] }; }
+      function clearChatWindow() {
+        $("chat-window").innerHTML = '<p id="chat-placeholder" class="m-auto text-center text-sm text-gray-600">💬 Начните диалог — ответ появится здесь</p>';
+      }
+      function renderHistoryList() {
+        var list = $("history-list");
+        if (!list) return;
+        list.innerHTML = "";
+        var sessions = loadSessions();
+        if (!sessions.length) {
+          var p = document.createElement("p");
+          p.className = "px-2 py-3 text-xs text-gray-500";
+          p.textContent = "Пока пусто. Начните первый диалог!";
+          list.appendChild(p);
+          return;
+        }
+        sessions.forEach(function (s) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "history-item" + (currentSession && s.id === currentSession.id ? " active" : "");
+          var d = new Date(s.id);
+          b.innerHTML = escapeHtml(s.title || "Без названия") +
+            '<br><span class="text-[10px] text-gray-500">' + d.toLocaleDateString("ru-RU") + " " +
+            d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" }) + " · " +
+            ((s.messages && s.messages.length) || 0) + " сообщ.</span>";
+          b.addEventListener("click", function () { openSession(s.id); });
+          list.appendChild(b);
+        });
+      }
+      function persistCurrent() {
+        if (!currentSession) return;
+        if (!currentSession.messages.length) { renderHistoryList(); return; }
+        var sessions = loadSessions();
+        var idx = -1;
+        for (var i = 0; i < sessions.length; i++) {
+          if (sessions[i].id === currentSession.id) { idx = i; break; }
+        }
+        if (idx >= 0) sessions[idx] = currentSession; else sessions.unshift(currentSession);
+        saveSessions(sessions);
+        renderHistoryList();
+      }
+      function historyCapture(role, text) {
+        if (!text || !currentSession) return;
+        currentSession.messages.push({ role: role, content: text, ts: Date.now() });
+        if (role === "user" && (!currentSession.title || currentSession.title === "Новый чат")) {
+          currentSession.title = text.length > 20 ? text.slice(0, 20) + "…" : text;
+        }
+        persistCurrent();
+      }
+      function openSession(id) {
+        var sessions = loadSessions();
+        for (var i = 0; i < sessions.length; i++) {
+          if (sessions[i].id === id) {
+            currentSession = sessions[i];
+            clearChatWindow();
+            (currentSession.messages || []).forEach(function (m) { chatBubble(m.role, m.content, false); });
+            renderHistoryList();
+            closeHistory();
+            return;
+          }
+        }
+      }
+      function newChatSession(silent) {
+        currentSession = newSessionObj();
+        persistCurrent();
+        clearChatWindow();
+        if (!silent) showToast("Новый чат начат", true);
+      }
+      function clearChatHistory() {
+        try { localStorage.removeItem(HIST_KEY); } catch (e) {}
+        newChatSession(true);
+        renderHistoryList();
+        showToast("История чатов очищена", true);
+      }
+      function openHistory() { var h = $("chat-history"); if (h) h.classList.add("open"); }
+      function closeHistory() { var h = $("chat-history"); if (h) h.classList.remove("open"); }
+
+      // ---------- Документация ----------
+      function docsSection(title, paragraphs) {
+        var wrap = document.createElement("div");
+        var h = document.createElement("h3");
+        h.className = "text-lg font-bold text-white sm:text-xl";
+        h.textContent = title;
+        wrap.appendChild(h);
+        (paragraphs || []).forEach(function (t) {
+          var p = document.createElement("p");
+          p.className = "mt-2 text-sm leading-relaxed text-gray-400";
+          p.textContent = t;
+          wrap.appendChild(p);
+        });
+        return wrap;
+      }
+
+      function renderDocs() {
+        var body = $("docs-body");
+        if (!body || body.children.length) return;
+        var base = API_URL_FOR_CLIENT;
+
+        body.appendChild(docsSection("1. Как работает шлюз", [
+          "AI Keys Gateway — это посредник между вами и большими AI-моделями. Вы отправляете запрос на наш сервер, мы передаём его в нейросеть и возвращаем вам ответ. Со стороны это выглядит так, будто вы работаете напрямую с OpenAI-совместимым API: те же эндпоинты, тот же формат запросов.",
+          "Чтобы начать, вам нужен только API-ключ вида sk-aikeys-... (выдаёт администратор в группе ВК) и Base URL: " + base + ". Никакого VPN, зарубежных карт и регистрации не требуется.",
+          "Ключ храните в секрете: любой, кто его узнает, сможет тратить ваш баланс. Если ключ утёк — напишите администратору, он заблокирует старый и выдаст новый."
+        ]));
+
+        body.appendChild(docsSection("2. Как указывать модель", [
+          "Если у вас универсальный ключ (model = \"all\"), модель указывается в самом запросе в поле \"model\" — например \"deepseek-flash\" или \"claude-sonnet-5.5\". Полный список моделей с коэффициентами смотрите во вкладке «Модели» или через GET /v1/models.",
+          "Если ключ жёсткий (привязан к конкретной модели), указывать можно только эту модель — при попытке другой сервер вернёт ошибку 403. Узнать привязку можно через GET /api/check?key=ВАШ_КЛЮЧ в поле \"model\".",
+          "Если вы не знаете, какую модель выбрать, начните с deepseek-flash (коэффициент 1.2). Она самая дешевая и быстрая."
+        ]));
+
+        var ex = docsSection("3. Примеры кода", [
+          "Во всех примерах замените sk-aikeys-ВАШ_КЛЮЧ на ваш ключ. Base URL везде одинаковый: " + base + "/v1"
+        ]);
+        body.appendChild(ex);
+
+        var py = "from openai import OpenAI\n\nclient = OpenAI(\n    api_key=\"sk-aikeys-ВАШ_КЛЮЧ\",\n    base_url=\"" + base + "/v1\"\n)\n\nresp = client.chat.completions.create(\n    model=\"deepseek-flash\",\n    messages=[{\"role\": \"user\", \"content\": \"Привет!\"}]\n)\nprint(resp.choices[0].message.content)";
+        ex.appendChild(codeBlock(py, "Python"));
+
+        var curl = "curl " + base + "/v1/chat/completions \\\n  -H \"Authorization: Bearer sk-aikeys-ВАШ_КЛЮЧ\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"model\": \"deepseek-flash\", \"messages\": [{\"role\": \"user\", \"content\": \"Привет!\"}]}'";
+        ex.appendChild(codeBlock(curl, "cURL"));
+
+        var js = "const r = await fetch(\n  \"" + base + "/v1/chat/completions\",\n  {\n    method: \"POST\",\n    headers: {\n      \"Authorization\": \"Bearer sk-aikeys-ВАШ_КЛЮЧ\",\n      \"Content-Type\": \"application/json\"\n    },\n    body: JSON.stringify({\n      model: \"deepseek-flash\",\n      messages: [{ role: \"user\", content: \"Привет!\" }]\n    })\n  }\n);\nconst data = await r.json();\nconsole.log(data.choices[0].message.content);";
+        ex.appendChild(codeBlock(js, "JavaScript"));
+
+        var node = "import OpenAI from \"openai\";\n\nconst client = new OpenAI({\n  apiKey: \"sk-aikeys-ВАШ_КЛЮЧ\",\n  baseURL: \"" + base + "/v1\"\n});\n\nconst resp = await client.chat.completions.create({\n  model: \"deepseek-flash\",\n  messages: [{ role: \"user\", content: \"Привет!\" }]\n});\nconsole.log(resp.choices[0].message.content);";
+        ex.appendChild(codeBlock(node, "Node.js"));
+
+        body.appendChild(docsSection("4. Как считаются токены", [
+          "Расход списывается в «базовых токенах» — единицах вашего лимита. Формула: (входные токены × коэффициент модели) + (выходные токены × коэффициент модели × 10). Выходные токены стоят в 10 раз дороже, потому что генерация ответа требует в разы больше вычислений, чем чтение запроса.",
+          "Пример: запрос к deepseek-flash (коэффициент 1.2) со 100 входными и 200 выходными токенами спишет 100 × 1.2 + 200 × 1.2 × 10 = 2 520 базовых токенов.",
+          "Один токен — это примерно 4 символа текста. Остаток всегда видно в личном кабинете (GET /api/check) и на плашке баланса в Песочнице. Если остаток меньше ~100 выходных токенов, шлюз отклонит запрос с ошибкой 402 — баланс не уйдёт в минус."
+        ]));
+
+        body.appendChild(docsSection("5. Частые ошибки", [
+          "401 — ключ неверный, заблокирован или указан не полностью. Проверьте, что скопировали ключ целиком.",
+          "402 — лимит токенов исчерпан. Напишите администратору в ВК для пополнения.",
+          "403 — выбранная модель недоступна для вашего ключа. Используйте разрешённую модель.",
+          "502/503 — сервер просыпается после простоя, подождите 30 секунд и повторите запрос."
+        ]));
       }
 
       // ---------- Справочник моделей ----------
@@ -2499,8 +2819,7 @@
           $("chat-send").classList.toggle("ready", $("chat-input").value.trim().length > 0);
         });
         $("chat-clear").addEventListener("click", function () {
-          var win = $("chat-window");
-          win.innerHTML = '<p id="chat-placeholder" class="m-auto text-center text-sm text-gray-600">💬 Начните диалог — ответ появится здесь</p>';
+          newChatSession(true);
           showToast("Чат очищен", true);
         });
 
@@ -2546,6 +2865,31 @@
         });
         $("chat-stop").addEventListener("click", stopChat);
         $("chat-key").addEventListener("change", loadChatModels);
+        $("chat-key").addEventListener("change", refreshChatBalance);
+
+        var theme = "dark";
+        try { theme = localStorage.getItem("aikeys_theme") || "dark"; } catch (e) {}
+        applyTheme(theme);
+        $("theme-toggle").addEventListener("click", function () {
+          theme = theme === "light" ? "dark" : "light";
+          try { localStorage.setItem("aikeys_theme", theme); } catch (e) {}
+          applyTheme(theme);
+          showToast(theme === "light" ? "Светлая тема включена" : "Тёмная тема включена", true);
+        });
+
+        $("history-toggle").addEventListener("click", openHistory);
+        $("history-close").addEventListener("click", closeHistory);
+        $("chat-new").addEventListener("click", function () { newChatSession(false); });
+        $("history-clear").addEventListener("click", clearChatHistory);
+        var prevSessions = [];
+        try { prevSessions = loadSessions(); } catch (e) {}
+        newChatSession(true);
+        for (var pi = 0; pi < prevSessions.length; pi++) {
+          if (prevSessions[pi].messages && prevSessions[pi].messages.length) { openSession(prevSessions[pi].id); break; }
+        }
+        renderHistoryList();
+        renderDocs();
+        refreshChatBalance();
         $("refresh-balance").addEventListener("click", function () { checkKey(); });
         $("catalog-refresh").addEventListener("click", function () { loadCatalog(true); });
         $("model-search").addEventListener("input", renderCatalog);
@@ -2630,7 +2974,7 @@
           }
         }
 
-        var PANEL_ORDER = ["home", "pricing", "dashboard", "stats", "playground", "models"];
+        var PANEL_ORDER = ["home", "pricing", "dashboard", "stats", "playground", "models", "docs"];
         var touchX = null, touchY = null;
         document.addEventListener("touchstart", function (e) {
           if (e.target.closest("input, textarea, select, .chat-window-bg, table")) return;
@@ -2671,6 +3015,7 @@
           { label: "📊 Статистика", fn: function () { showPanel("stats"); } },
           { label: "🎮 Песочница", fn: function () { showPanel("playground"); } },
           { label: "📚 Справочник моделей", fn: function () { showPanel("models"); } },
+          { label: "📖 Документация", fn: function () { showPanel("docs"); } },
           { label: "✅ Проверить баланс", fn: function () { showPanel("dashboard"); setTimeout(function () { $("key-input").focus(); }, 350); } },
           { label: "📖 Инструкция по API", fn: function () { openModal("docs"); } },
           { label: "📜 Политика конфиденциальности", fn: function () { openModal("privacy"); } },
