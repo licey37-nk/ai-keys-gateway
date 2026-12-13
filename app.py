@@ -30,6 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # ---------- CONFIG ----------
 LOCK = threading.RLock()
+UI_BUILD_ERROR = None
 OUTPUT_MULTIPLIER = 10.0
 PRICE_PER_1K = float(os.environ.get("PRICE_PER_1K", "2"))
 TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "")
@@ -334,7 +335,8 @@ async def api_stats():
     total_used = sum(int(k["used"]) for k in d["subkeys"])
     return {
         "total_keys": total_keys, "active_keys": active_keys,
-        "total_tokens_processed": total_used, "sources_count": len(d["sources"])
+        "total_tokens_processed": total_used, "sources_count": len(d["sources"]),
+        "ui_build_error": (UI_BUILD_ERROR[-600:] if UI_BUILD_ERROR else None)
     }
 
 @api.get("/api/models")
@@ -798,9 +800,27 @@ def _build_demo():
 
 try:
     demo = _build_demo()
-except Exception as e:
-    print(f"[INIT] Gradio UI build failed, API will run without admin UI: {e}")
+except Exception:
+    import traceback as _tb
+    UI_BUILD_ERROR = _tb.format_exc()
+    print(f"[INIT] Gradio UI build failed, API will run without admin UI:\n{UI_BUILD_ERROR}")
     demo = None
+
+if demo is None:
+    # Минимальный fallback-UI: без него ZeroGPU-сканер HF не находит ни одной
+    # @spaces.GPU-функции, привязанной к событию, и убивает контейнер
+    # (RUNTIME_ERROR "No @spaces.GPU function detected").
+    try:
+        with gr.Blocks(title="AI Keys Gateway — API") as demo:
+            gr.Markdown("## 🔐 AI Keys Gateway\n\nАдмин-панель временно недоступна (ошибка сборки UI), API работает.")
+            gpu_btn = gr.Button("🧪 Проверить ZeroGPU")
+            gpu_out = gr.Textbox(label="Результат")
+            gpu_btn.click(gpu_probe, inputs=None, outputs=gpu_out)
+        print("[INIT] Fallback UI with gpu_probe wired")
+    except Exception:
+        import traceback as _tb2
+        print(f"[INIT] Fallback UI build failed too:\n{_tb2.format_exc()}")
+        demo = None
 
 # Зеркало API под префиксом /gradio_api: SSR-фронт раннера HF проксирует к
 # Python только пути /gradio_api/*, остальные отдаёт как SPA-заглушку.
