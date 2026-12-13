@@ -373,6 +373,32 @@
 
     /* ---------- Скроллбар ---------- */
     html { scroll-behavior: smooth; }
+    /* ---------- Live-статистика на главной ---------- */
+    .live-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px;
+      background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }
+    .live-pill b { font-size: 17px; font-variant-numeric: tabular-nums; color: #fff; }
+    .live-pill span { font-size: 12.5px; color: #94A3B8; }
+    /* ---------- Чипсы промптов в песочнице ---------- */
+    .pchip { cursor: pointer; padding: 6px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(124,58,237,.1); border: 1px solid rgba(124,58,237,.3); color: #C4B5FD;
+      transition: background .2s, transform .15s, border-color .2s; }
+    .pchip:hover { background: rgba(124,58,237,.22); border-color: rgba(124,58,237,.55); transform: translateY(-1px); }
+    /* ---------- Достижения ---------- */
+    .achv { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 14px;
+      background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.08); transition: border-color .25s, box-shadow .25s; }
+    .achv.done { border-color: rgba(251,191,36,.45); background: rgba(251,191,36,.07); box-shadow: 0 0 18px rgba(251,191,36,.12); }
+    .achv .ico { font-size: 22px; filter: grayscale(1); opacity: .45; transition: filter .4s, opacity .4s; }
+    .achv.done .ico { filter: none; opacity: 1; }
+    .achv .ttl { font-size: 12.5px; font-weight: 700; color: #E2E8F0; }
+    .achv .sub { font-size: 11px; color: #64748B; }
+    .achv .bar { margin-top: 5px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+    .achv .bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #7C3AED, #06B6D4); }
+    .achv.done .bar i { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+    /* ---------- Конфетти ---------- */
+    @keyframes confetti-fall { 0% { transform: translateY(-10px) rotate(0deg); opacity: 1; } 100% { transform: translateY(90vh) rotate(660deg); opacity: 0; } }
+    .confetti-piece { position: fixed; top: -12px; z-index: 90; width: 9px; height: 14px; border-radius: 2px;
+      pointer-events: none; animation: confetti-fall linear forwards; }
     @keyframes cta-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, .5); } 70% { box-shadow: 0 0 0 14px rgba(124, 58, 237, 0); } }
     header .btn-primary { animation: cta-pulse 2.8s infinite; }
     #key-ind { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 12px; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); font-size: 15px; }
@@ -949,6 +975,13 @@
         </button>
       </div>
 
+      <!-- Живая статистика шлюза -->
+      <div id="live-stats" class="live-strip reveal mx-auto mt-9 hidden max-w-3xl">
+        <div class="live-pill"><span>🔑</span><b id="ls-keys">0</b><span>ключей в работе</span></div>
+        <div class="live-pill"><span>🛰</span><b id="ls-src">0</b><span>доноров в пуле</span></div>
+        <div class="live-pill"><span>🧠</span><b id="ls-tok">0</b><span>токенов обработано</span></div>
+      </div>
+
       <!-- Живой терминал -->
       <div class="reveal terminal mx-auto mt-12 max-w-2xl">
         <div class="terminal-bar">
@@ -1330,6 +1363,12 @@
           </div>
         </div>
 
+        <!-- Достижения -->
+        <div class="mt-6">
+          <p class="text-xs font-semibold uppercase tracking-[0.15em] text-gray-500">🏅 Достижения</p>
+          <div id="achv-grid" class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+        </div>
+
         <!-- История проверок (аккордеон) -->
         <details class="faq mt-6" id="checks-details">
           <summary>🕘 История проверок <span id="checks-count" class="ml-1 text-[11px] font-normal text-gray-500"></span></summary>
@@ -1445,6 +1484,19 @@
 
         <div id="chat-window" class="chat-window-bg mt-4 flex h-[400px] flex-col gap-3 overflow-y-auto rounded-xl border border-white/8 p-4">
           <p id="chat-placeholder" class="m-auto text-center text-sm text-gray-600">💬 Начните диалог — ответ появится здесь</p>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-gray-600">Шаблоны:</span>
+          <button type="button" class="pchip" data-prompt="Переведи на английский и объясни нюансы перевода:
+
+">🌍 Переводчик</button>
+          <button type="button" class="pchip" data-prompt="Напиши продающий текст для соцсетей на тему: ">✍️ Копирайтер</button>
+          <button type="button" class="pchip" data-prompt="Сделай код-ревью, укажи баги и как исправить:
+
+">🧑‍💻 Код-ревью</button>
+          <button type="button" class="pchip" data-prompt="Объясни простыми словами, как для 12-летнего, что такое: ">🎓 Объясни просто</button>
+          <button type="button" class="pchip" data-prompt="Придумай 10 креативных идей для: ">💡 Идеи</button>
         </div>
 
         <div class="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -2339,6 +2391,8 @@
       function renderBalance(data) {
         clearResult();
         $("result").classList.remove("hidden");
+        burstConfetti();
+        try { localStorage.setItem("aikeys_promo_seen", "1"); } catch (e) {}
         renderBalance._last = data;
         animateNumber($("stat-remaining"), data.remaining || 0);
         animateNumber($("stat-used"), data.used || 0);
@@ -2521,6 +2575,7 @@
           localStorage.setItem("aikeys_checks_total", String(getChecksTotal() + 1));
         } catch (e) {}
         renderChecks();
+        renderAchievements();
       }
 
       // ---------- Проверка баланса ----------
@@ -2817,6 +2872,8 @@
 
         historyCapture("user", text);
         animateChatBalanceDown(text);
+        sendChat._t0 = Date.now();
+        try { localStorage.setItem("aikeys_pg_count", String((parseInt(localStorage.getItem("aikeys_pg_count")) || 0) + 1)); renderAchievements(); } catch (e) {}
 
         var typing = showTyping();
         setChatSending(true);
@@ -2846,12 +2903,14 @@
                 void typing.offsetWidth;
                 typing.classList.add("chat-bubble", "chat-ai");
                 var usage = (data.usage && data.usage.total_tokens) ? data.usage.total_tokens : null;
-                if (usage) {
-                  var u = document.createElement("div");
-                  u.className = "mt-1 font-mono-g text-[10px] text-cyan-300/70";
-                  u.textContent = "⚡ " + fmt(usage) + " токенов";
-                  typing.appendChild(u);
-                }
+                var meta = document.createElement("div");
+                meta.className = "mt-1 font-mono-g text-[10px] text-cyan-300/70";
+                var secs = (Date.now() - sendChat._t0) / 1000;
+                var parts = [];
+                if (usage) parts.push("⚡ " + fmt(usage) + " токенов");
+                if (secs > 0) parts.push(secs.toFixed(1) + " с" + (usage ? " · ~" + Math.round(usage / secs) + " ток/с" : ""));
+                meta.textContent = parts.join(" · ") || "⚡ готово";
+                typing.appendChild(meta);
                 playMsgSound();
                 historyCapture("ai", content);
                 refreshChatBalance();
@@ -3526,6 +3585,8 @@
             .then(function (res) {
               if (res.ok && res.j && res.j.status === "ok") {
                 showToast("+" + fmt(res.j.added) + " токенов активировано!", true);
+                burstConfetti();
+                try { localStorage.setItem("aikeys_promo_used", "1"); renderAchievements(); } catch (e) {}
                 $("promo-code").value = "";
                 if ($("key-input").value.trim() === key) checkKey();
               } else {
@@ -3685,6 +3746,79 @@
         $("chat-stop").addEventListener("click", stopChat);
         $("chat-key").addEventListener("change", loadChatModels);
         $("chat-key").addEventListener("change", refreshChatBalance);
+
+        // ---------- Конфетти ----------
+        function burstConfetti() {
+          var colors = ["#7C3AED", "#06B6D4", "#F59E0B", "#34D399", "#F472B6", "#A78BFA"];
+          for (var i = 0; i < 42; i++) {
+            var p = document.createElement("span");
+            p.className = "confetti-piece";
+            p.style.left = Math.random() * 100 + "vw";
+            p.style.background = colors[Math.floor(Math.random() * colors.length)];
+            p.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+            p.style.animationDelay = (Math.random() * 0.4) + "s";
+            p.style.width = (6 + Math.random() * 6) + "px";
+            p.style.height = (9 + Math.random() * 8) + "px";
+            document.body.appendChild(p);
+            (function (el) { setTimeout(function () { el.remove(); }, 3600); })(p);
+          }
+        }
+
+        // ---------- Достижения ----------
+        function renderAchievements() {
+          var grid = $("achv-grid");
+          if (!grid) return;
+          var checks = 0, pg = 0, promo = false;
+          try {
+            checks = (JSON.parse(localStorage.getItem("aikeys_checks") || "[]")).length;
+            pg = parseInt(localStorage.getItem("aikeys_pg_count")) || 0;
+            promo = localStorage.getItem("aikeys_promo_used") === "1";
+          } catch (e) {}
+          var items = [
+            { ico: "🥇", ttl: "Первая проверка", sub: "Проверь свой первый ключ", cur: checks, need: 1 },
+            { ico: "🚀", ttl: "Разогнался", sub: "5 проверок баланса", cur: Math.min(checks, 5), need: 5 },
+            { ico: "🎮", ttl: "Первый запрос", sub: "Отправь сообщение в песочнице", cur: Math.min(pg, 1), need: 1 },
+            { ico: "💬", ttl: "Пять в чате", sub: "5 запросов в песочнице", cur: Math.min(pg, 5), need: 5 },
+            { ico: "🎟", ttl: "Счастливчик", sub: "Активируй промокод", cur: promo ? 1 : 0, need: 1 }
+          ];
+          grid.innerHTML = "";
+          items.forEach(function (it) {
+            var done = it.cur >= it.need;
+            var d = document.createElement("div");
+            d.className = "achv" + (done ? " done" : "");
+            d.innerHTML = '<span class="ico">' + it.ico + '</span>'
+              + '<div style="flex:1"><p class="ttl">' + it.ttl + '</p>'
+              + '<p class="sub">' + (done ? "Получено!" : it.sub) + '</p>'
+              + '<div class="bar"><i style="width:' + Math.round(100 * it.cur / it.need) + '%"></i></div></div>';
+            grid.appendChild(d);
+          });
+        }
+        renderAchievements();
+
+        // ---------- Живая статистика на главной ----------
+        (function () {
+          var box = $("live-stats");
+          if (!box) return;
+          fetchT(API_BASE + "/api/stats", {}, 8000)
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+              if (!j) return;
+              box.classList.remove("hidden");
+              animateNumber($("ls-keys"), j.total_keys || 0);
+              animateNumber($("ls-src"), j.sources_count || 0);
+              animateNumber($("ls-tok"), j.total_tokens_processed || 0);
+            })
+            .catch(function () {});
+        })();
+
+        // ---------- Шаблоны промптов ----------
+        document.querySelectorAll(".pchip").forEach(function (ch) {
+          ch.addEventListener("click", function () {
+            $("chat-input").value = (ch.getAttribute("data-prompt") || "").replace(/\\n/g, "\n");
+            $("chat-input").focus();
+            $("chat-send").classList.add("ready");
+          });
+        });
 
         var theme = "dark";
         try { theme = localStorage.getItem("aikeys_theme") || "dark"; } catch (e) {}
