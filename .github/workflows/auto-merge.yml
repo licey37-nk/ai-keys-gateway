@@ -7,6 +7,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 jobs:
   automerge:
@@ -35,11 +36,14 @@ jobs:
           fi
           if [ "$TAGGED" = true ] || [ "$BOT_MATCH" = true ]; then
             echo "Auto-merge condition met (tag=$TAGGED, bot_author=$BOT_MATCH) — merging PR #$PR_NUMBER"
-            gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge \
-              || {
-                echo "Not mergeable yet — enabling GitHub auto-merge"
-                gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --auto || true
-              }
+            if gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge; then
+              echo "Merged now — dispatching sync-space.yml"
+              gh workflow run sync-space.yml --repo "${{ github.repository }}" --ref main \
+                || echo "WARNING: failed to dispatch sync-space.yml — run it manually"
+            else
+              echo "Not mergeable yet — enabling GitHub auto-merge"
+              gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --auto || true
+            fi
           else
             echo "No [auto-merge] tag in title and author is not in AUTO_MERGE_BOT_AUTHORS — skipping"
           fi

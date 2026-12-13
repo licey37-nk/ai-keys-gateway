@@ -18,7 +18,7 @@ jobs:
             BASE=https://radis-76-my-api-gateway.hf.space
             echo '### GET /gradio_api/api/stats'
             curl -s -o /tmp/stats.json -w 'http_code=%{http_code}\n' "$BASE/gradio_api/api/stats"
-            head -c 400 /tmp/stats.json; echo
+            head -c 900 /tmp/stats.json; echo
             echo '### GET /gradio_api/api/check?key=diag-probe-key (expect 401)'
             curl -s -o /tmp/check.json -w 'http_code=%{http_code}\n' "$BASE/gradio_api/api/check?key=diag-probe-key"
             head -c 400 /tmp/check.json; echo
