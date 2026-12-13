@@ -106,7 +106,8 @@ def load_data() -> Dict[str, Any]:
                     return d
             except Exception as e:
                 print(f"Supabase load error: {e}")
-                raise HTTPException(status_code=500, detail=f"Database temporarily unavailable, please retry later ({type(e).__name__})")
+                raise HTTPException(status_code=500, detail=f"База данных (Supabase) временно недоступна: {type(e).__name__}. "
+                                    f"Проверьте секреты SUPABASE_URL и SUPABASE_KEY в Settings → Variables and secrets этого Space и повторите через минуту.")
         else:
             if not os.path.exists("keys_db.json"):
                 d = _default_data()
@@ -641,7 +642,27 @@ def ui_add_source(base_url: str, api_key: str, total_tokens: float, priority: fl
 
 def ui_sources_table():
     d = load_data()
-    return [[i, s["label"], int(s.get("priority", 0)), (s.get("allowed_models") or "все") or "все", f"{source_remaining(s)} / {s['total_tokens']}"] for i, s in enumerate(d["sources"], 1)]
+    rows = []
+    for i, s in enumerate(d["sources"], 1):
+        total = max(int(s.get("total_tokens", 0)), 1)
+        rem = max(int(source_remaining(s)), 0)
+        used = max(total - rem, 0)
+        pct = int(rem * 100 / total)
+        bar = "█" * (pct // 10) + "░" * (10 - pct // 10)
+        rows.append([i, s["label"], int(s.get("priority", 0)), (s.get("allowed_models") or "все") or "все",
+                     f"{rem} / {total}", f"{used} ({100 - pct}%)", f"{bar} {pct}%"])
+    return rows
+
+def ui_donor_options():
+    d = load_data()
+    return [f"{i} · {s['label']} · остаток {max(int(source_remaining(s)), 0)}"
+            for i, s in enumerate(d["sources"], 1)]
+
+def ui_donor_number(option: str) -> float:
+    try:
+        return float(int(str(option).split("·")[0].strip()))
+    except Exception:
+        return 0.0
 
 @_toast
 def ui_cut(source_index: float, percent: float, parts: float, model: str):
@@ -676,8 +697,15 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
 
 def ui_all_keys():
     d = load_data()
-    blocked = lambda k: "⛔" if subkey_blocked(k) > 0 else ""
-    return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", ("✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔") + blocked(k)] for k in d["subkeys"]]
+    rows = []
+    for k in d["subkeys"]:
+        rem = subkey_remaining(k)
+        lim = int(k.get("limit", 0))
+        status = "✅" if k.get("active", True) and rem > 0 else "⛔"
+        status += "⛔" if subkey_blocked(k) > 0 else ""
+        created = str(k.get("created", ""))[:16].replace("T", " ")
+        rows.append([k["key"], k.get("model", "all"), f"{rem} / {lim}", status, created])
+    return rows
 
 @_toast
 def ui_test_source(index: float) -> str:
@@ -766,6 +794,116 @@ def ui_export_csv():
     return path
 
 # ---------- GRADIO BLOCKS ----------
+def ui_block_key(key: str) -> str:
+    token = (key or "").strip()
+    d = load_data()
+    sk = find_subkey(d, token)
+    if not sk:
+        return "❌ Ключ не найден."
+    sk["active"] = False
+    save_data(d)
+    return f"⛔ Ключ {mask_key(sk['key'])} заблокирован."
+
+def ui_unblock_key(key: str) -> str:
+    token = (key or "").strip()
+    d = load_data()
+    sk = find_subkey(d, token)
+    if not sk:
+        return "❌ Ключ не найден."
+    sk["active"] = True
+    sk["blocked_until"] = 0
+    sk["err_count"] = 0
+    save_data(d)
+    return f"✅ Ключ {mask_key(sk['key'])} разблокирован."
+
+def ui_clear_cache() -> str:
+    n = len(RESPONSE_CACHE)
+    RESPONSE_CACHE.clear()
+    return f"♻️ Кэш очищен ({n} записей)."
+
+def ui_reset_stats() -> str:
+    d = load_data()
+    n = len(d.get("request_log") or [])
+    d["request_log"] = []
+    save_data(d)
+    return f"🧹 Статистика сброшена (удалено {n} записей лога)."
+
+def ui_logs_table(filt: str = "all"):
+    d = load_data()
+    log = (d.get("request_log") or [])[-100:]
+    rows = []
+    for e in reversed(log):
+        st = str(e.get("status", ""))
+        ok = st.startswith("2") or st == "cache"
+        if filt == "ok" and not ok:
+            continue
+        if filt == "err" and ok:
+            continue
+        rows.append([e.get("ts", "")[:19].replace("T", " "), e.get("key", ""), e.get("model", ""),
+                     e.get("in", 0), e.get("out", 0), e.get("billed", 0), st])
+    return rows
+
+def ui_export_logs_csv():
+    d = load_data()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["ts", "key", "model", "input", "output", "billed", "status"])
+    for e in (d.get("request_log") or []):
+        w.writerow([e.get("ts", ""), e.get("key", ""), e.get("model", ""),
+                    e.get("in", 0), e.get("out", 0), e.get("billed", 0), e.get("status", "")])
+    path = "/tmp/aikeys_logs.csv"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(buf.getvalue())
+    return path
+
+def ui_models_plot():
+    d = load_data()
+    log = d.get("request_log") or []
+    counts = {}
+    for e in log[-500:]:
+        m = e.get("model") or "unknown"
+        counts[m] = counts.get(m, 0) + 1
+    try:
+        import pandas as pd
+        if not counts:
+            return pd.DataFrame(columns=["model", "count"])
+        return pd.DataFrame(sorted(counts.items(), key=lambda kv: -kv[1]), columns=["model", "count"])
+    except Exception:
+        return None
+
+def ui_promo_redeem_admin(key: str, code: str) -> str:
+    token = (key or "").strip()
+    code = (code or "").strip().upper()
+    d = load_data()
+    sk = find_subkey(d, token)
+    if not sk:
+        return "❌ Ключ не найден."
+    promo = (d.get("promos") or {}).get(code)
+    if not promo:
+        return "❌ Промокод не найден."
+    if promo.get("used_by"):
+        return f"❌ Промокод уже активирован ({promo.get('used_by')})."
+    promo["used_by"] = mask_key(sk["key"])
+    promo["used_at"] = datetime.now(timezone.utc).isoformat()
+    sk["limit"] = int(sk["limit"]) + int(promo["amount"])
+    if sk.get("active") is False and subkey_remaining(sk) > 0:
+        sk["active"] = True
+    save_data(d)
+    return f"✅ Активирован +{promo['amount']} токенов. Остаток: {subkey_remaining(sk)}."
+
+def ui_admin_info() -> str:
+    pwd_set = bool(os.environ.get("ADMIN_PASSWORD"))
+    if pwd_set:
+        pwd = '🟢 Пароль админки: задан через переменную окружения <b>ADMIN_PASSWORD</b>. Смена: Settings → Variables and secrets → измените значение и перезапустите Space.'
+    else:
+        pwd = '🟡 Пароль админки: сгенерирован автоматически (смотрите лог запуска). Задайте переменную <b>ADMIN_PASSWORD</b> в Settings → Variables and secrets, чтобы закрепить свой.'
+    return ('<div style="padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);'
+            'border:1px solid rgba(255,255,255,.1);font-size:13.5px;color:#CBD5E1;">' + pwd + '</div>')
+
+def ui_refresh_donor_views():
+    return ui_sources_table(), gr.update(choices=ui_donor_options())
+
+
 def ui_earnings():
     d = load_data()
     log = d.get("request_log") or []
@@ -792,7 +930,7 @@ def ui_tokens_plot():
 
 
 def ui_analytics():
-    return ui_earnings(), ui_tokens_plot(), ui_stats_24h()
+    return ui_earnings(), ui_tokens_plot(), ui_models_plot(), ui_stats_24h()
 
 
 ADMIN_CSS = """
@@ -894,6 +1032,16 @@ label span { color: #CBD5E1 !important; }
     .admin-row { flex-direction: column !important; }
     .admin-row > div { width: 100% !important; }
 }
+/* ---------- контейнер, курсор, футер ---------- */
+.gradio-container { max-width: 1200px !important; margin: 0 auto !important; }
+.gr-button { cursor: pointer !important; }
+.gr-button:active { transform: scale(.97); }
+.admin-footer {
+    text-align: center; font-size: 12.5px; color: #64748B !important;
+    padding: 14px 0 4px; border-top: 1px solid rgba(255,255,255,.06);
+}
+.admin-footer a { color: #67E8F9 !important; text-decoration: none; }
+.tab-nav button { transition: color .2s ease, background .2s ease; }
 """
 
 
@@ -924,14 +1072,66 @@ def _build_demo():
         input_border_color="rgba(255,255,255,0.1)",
         input_border_width="1px",
     )
+    model_choices = ["all"] + sorted(MODEL_COEFFICIENTS.keys())
+    donor_opts = ui_donor_options()
     with gr.Blocks(title="AI Keys Gateway — Admin", theme=theme, css=ADMIN_CSS) as demo:
         gr.Markdown("# 🔐 AI Keys Gateway · Admin\n**Управление донорами, ключами и аналитикой шлюза.**")
+        gr.HTML('<div style="display:inline-flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;'
+                'background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#34D399;'
+                'font-size:13px;font-weight:600;">🟢 Сервер работает · v1.1.0 · '
+                '<a href="https://github.com/licey37-nk/ai-keys-gateway" target="_blank" style="color:#67E8F9;">GitHub</a></div>')
 
         with gr.Tabs():
-            with gr.Tab("🔑 Ключи"):
+            with gr.Tab("⚙️ Ключи"):
+                with gr.Row(elem_classes=["admin-row"]):
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### ✂️ Нарезать ключи")
+                        cut_donor = gr.Dropdown(choices=donor_opts, value=(donor_opts[0] if donor_opts else None),
+                                                allow_custom_value=False, label="Донор",
+                                                info="Список обновляется сам после добавления донора")
+                        with gr.Row():
+                            cut_pct = gr.Number(label="Доля донора, %", value=50, precision=0)
+                            cut_parts = gr.Number(label="Сколько ключей", value=5, precision=0)
+                        cut_model = gr.Dropdown(choices=model_choices, value="all", allow_custom_value=True,
+                                                label="Модель", info="all — любая модель донора")
+                        cut_btn = gr.Button("✂️ Нарезать ключи", variant="primary")
+                        cut_msg = gr.Textbox(label="Статус", interactive=False)
+                        last_key = gr.Textbox(label="🔑 Последний нарезанный ключ", type="password",
+                                              interactive=False, show_copy_button=True, placeholder="—")
+                        cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False,
+                                               show_copy_button=True)
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### ⚡ Быстрые действия")
+                        gr.Markdown("Промокод крупным номиналом одним кликом — клиент активирует его в Личном кабинете.")
+                        with gr.Row():
+                            q1 = gr.Button("⚡ 1M", variant="primary")
+                            q5 = gr.Button("⚡ 5M", variant="primary")
+                            q25 = gr.Button("⚡ 25M", variant="primary")
+                        quick_msg = gr.Textbox(label="Статус", interactive=False)
+                        with gr.Accordion("🔒 Блокировка ключа", open=False):
+                            lock_key = gr.Textbox(label="Ключ клиента", type="password",
+                                                  placeholder="sk-aikeys-...", show_copy_button=True)
+                            with gr.Row():
+                                lock_btn = gr.Button("⛔ Заблокировать")
+                                unlock_btn = gr.Button("🔓 Разблокировать")
+                            lock_msg = gr.Textbox(label="Статус", interactive=False)
+                        with gr.Accordion("🛠 Сервис и настройки", open=False):
+                            admin_info = gr.HTML(value=ui_admin_info())
+                            cache_btn = gr.Button("♻️ Очистить кэш ответов")
+                            cache_msg = gr.Textbox(label="Статус", interactive=False)
+                gr.Markdown("#### 🗂 Все ключи")
+                with gr.Row():
+                    keys_btn = gr.Button("🔄 Обновить данные")
+                    keys_csv_btn = gr.Button("⬇ Скачать CSV", variant="primary")
+                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус", "Создан"],
+                                          interactive=False, show_copy_button=True)
+                keys_csv_file = gr.File(label="Файл CSV", visible=False)
+
+            with gr.Tab("👥 Доноры"):
                 with gr.Row(elem_classes=["admin-row"]):
                     db_badge = gr.HTML(value=ui_db_status())
                     db_check = gr.Button("🔄 Проверить БД", scale=0)
+                with gr.Row(elem_classes=["admin-row"]):
                     with gr.Column(elem_classes=["admin-card"]):
                         gr.Markdown("#### ➕ Добавить донора")
                         src_url = gr.Textbox(label="Base URL (host, /v1 или /v1/chat/completions)",
@@ -944,85 +1144,104 @@ def _build_demo():
                                                 placeholder="gpt-4o, claude-3.5-sonnet")
                         src_add = gr.Button("➕ Добавить донора", variant="primary")
                         src_msg = gr.Textbox(label="Статус", interactive=False)
-                        src_table = gr.Dataframe(headers=["#", "Метка", "Приоритет", "Модели", "Остаток / Всего"],
-                                                 interactive=False)
-                    with gr.Column(elem_classes=["admin-card"]):
-                        gr.Markdown("#### ✂️ Нарезать ключи")
-                        with gr.Row():
-                            cut_idx = gr.Number(label="Номер донора", value=1, precision=0)
-                            cut_pct = gr.Number(label="Доля донора, %", value=50, precision=0)
-                        with gr.Row():
-                            cut_parts = gr.Number(label="Сколько ключей", value=5, precision=0)
-                            cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
-                        cut_btn = gr.Button("✂️ Нарезать ключи", variant="primary")
-                        cut_msg = gr.Textbox(label="Статус", interactive=False)
-                        last_key = gr.Textbox(label="🔑 Последний нарезанный ключ", type="password",
-                                              interactive=False, show_copy_button=True, placeholder="—")
-                        cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False,
-                                               show_copy_button=True)
                     with gr.Column(elem_classes=["admin-card"]):
                         gr.Markdown("#### 🔍 Тест донора")
-                        test_idx = gr.Number(label="Номер донора для теста", value=1, precision=0)
+                        test_donor = gr.Dropdown(choices=donor_opts, value=(donor_opts[0] if donor_opts else None),
+                                                 allow_custom_value=False, label="Донор")
                         test_btn = gr.Button("🔍 Проверить донора", variant="primary")
                         test_msg = gr.Textbox(label="Результат теста", interactive=False)
                         with gr.Accordion("🧪 ZeroGPU", open=False):
                             gpu_probe_btn = gr.Button("🧪 Проверить ZeroGPU", visible=True)
                             gpu_probe_msg = gr.Textbox(label="Результат", visible=True)
                             gpu_probe_btn.click(gpu_probe, inputs=None, outputs=gpu_probe_msg)
-                gr.Markdown("#### 🗂 Все ключи")
+                gr.Markdown("#### 🗂 Доноры")
                 with gr.Row():
-                    keys_btn = gr.Button("🔄 Обновить данные")
-                    keys_csv_btn = gr.Button("⬇ Скачать CSV", variant="primary")
-                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус"],
-                                          interactive=False, show_copy_button=True)
-                keys_csv_file = gr.File(label="Файл CSV", visible=False)
+                    src_refresh = gr.Button("🔄 Обновить доноров")
+                src_table = gr.Dataframe(headers=["#", "Метка", "Приоритет", "Модели", "Остаток / Всего",
+                                                  "Использовано", "Запас"],
+                                         interactive=False)
 
             with gr.Tab("🎟 Промокоды"):
-                with gr.Column(elem_classes=["admin-card"]):
-                    gr.Markdown("Одноразовые промокоды. Клиент активирует код на сайте в Личном кабинете — "
-                                "токены добавляются к лимиту ключа.")
-                    with gr.Row():
-                        promo_amount = gr.Number(label="Номинал, токенов", value=100000, precision=0)
-                        promo_parts = gr.Number(label="Сколько кодов", value=1, precision=0)
-                    promo_btn = gr.Button("🎟 Сгенерировать промокоды", variant="primary")
-                    promo_msg = gr.Textbox(label="Статус", interactive=False)
-                    promos_btn = gr.Button("🔄 Обновить список")
-                    promos_table = gr.Dataframe(headers=["Код", "Номинал", "Активирован", "Создан"],
-                                                interactive=False, show_copy_button=True)
+                with gr.Row(elem_classes=["admin-row"]):
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### 🎟 Сгенерировать промокоды")
+                        gr.Markdown("Одноразовые коды. Клиент активирует их на сайте в Личном кабинете — "
+                                    "токены добавляются к лимиту ключа.")
+                        with gr.Row():
+                            promo_amount = gr.Number(label="Номинал, токенов", value=100000, precision=0)
+                            promo_parts = gr.Number(label="Сколько кодов", value=1, precision=0)
+                        promo_btn = gr.Button("🎟 Сгенерировать промокоды", variant="primary")
+                        promo_msg = gr.Textbox(label="Статус", interactive=False)
+                        promos_btn = gr.Button("🔄 Обновить список")
+                        promos_table = gr.Dataframe(headers=["Код", "Номинал", "Активирован", "Создан"],
+                                                    interactive=False, show_copy_button=True)
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### ✅ Активировать промокод (тест)")
+                        promo_key = gr.Textbox(label="Ключ клиента", type="password",
+                                               placeholder="sk-aikeys-...", show_copy_button=True)
+                        promo_code = gr.Textbox(label="Промокод", placeholder="PROMO-XXXXXXXX")
+                        redeem_btn = gr.Button("✅ Активировать", variant="primary")
+                        redeem_msg = gr.Textbox(label="Статус", interactive=False)
 
-            with gr.Tab("📈 Аналитика"):
+            with gr.Tab("📊 Аналитика"):
                 earnings_md = gr.Markdown("Загружается…")
                 plot = gr.LinePlot(value=None, x="hour", y="tokens",
                                    x_title="Час (UTC)", y_title="Токены",
                                    title="📈 Расход токенов за 24 часа", height=320)
+                mplot = gr.BarPlot(value=None, x="model", y="count",
+                                   x_title="Модель", y_title="Запросы",
+                                   title="📊 Распределение запросов по моделям", height=320)
                 stats_btn = gr.Button("🔄 Обновить аналитику", variant="primary")
                 stats_table = gr.Dataframe(headers=["Час (UTC)", "Токены", "Доход, ₽"], interactive=False)
 
             with gr.Tab("🧾 Логи"):
-                gr.Markdown("Последние 50 запросов через шлюз: ключ, модель, токены, статус.")
-                log_btn = gr.Button("🔄 Обновить логи")
+                gr.Markdown("Последние 100 запросов через шлюз: ключ, модель, токены, статус.")
+                with gr.Row():
+                    log_filter = gr.Radio([("Все", "all"), ("Успешные", "ok"), ("Ошибки", "err")],
+                                          value="all", label="Фильтр по статусу", scale=2)
+                    log_btn = gr.Button("🔄 Обновить логи", scale=1)
+                    log_csv_btn = gr.Button("⬇ Экспорт логов в CSV", variant="primary", scale=1)
                 log_table = gr.Dataframe(headers=["Время (UTC)", "Ключ", "Модель", "Вход", "Выход", "Списано", "Статус"],
                                          interactive=False)
+                log_csv_file = gr.File(label="Файл CSV", visible=False)
+                with gr.Row():
+                    reset_btn = gr.Button("🧹 Сбросить статистику")
+                reset_msg = gr.Textbox(label="Статус", interactive=False)
 
-            with gr.Tab("⬇ Экспорт"):
-                with gr.Column(elem_classes=["admin-card"]):
-                    gr.Markdown("Выгрузка всех клиентов (ключей) в CSV.")
-                    export_btn = gr.Button("⬇ Выгрузить клиентов в CSV", variant="primary")
-                    export_file = gr.File(label="Файл CSV")
-
-        demo.load(ui_analytics, inputs=None, outputs=[earnings_md, plot, stats_table])
+        demo.load(ui_analytics, inputs=None, outputs=[earnings_md, plot, mplot, stats_table])
         demo.load(ui_db_status, inputs=None, outputs=[db_badge])
+        demo.load(ui_all_keys, inputs=None, outputs=[keys_table])
+        demo.load(ui_sources_table, inputs=None, outputs=[src_table])
+        demo.load(ui_logs_table, inputs=None, outputs=[log_table])
+        demo.load(ui_donor_options, inputs=None, outputs=[cut_donor])
         db_check.click(ui_db_status, inputs=None, outputs=[db_badge])
-        src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
-        cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out, last_key])
+        src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models],
+                      outputs=[src_msg]).then(ui_refresh_donor_views, inputs=None, outputs=[src_table, cut_donor])
+        cut_btn.click(lambda sel, pct, parts, model: ui_cut(ui_donor_number(sel), pct, parts, model),
+                      inputs=[cut_donor, cut_pct, cut_parts, cut_model],
+                      outputs=[cut_msg, cut_out, last_key]).then(ui_all_keys, inputs=None, outputs=[keys_table])
+        q1.click(lambda: ui_promo_gen(1000000, 1), inputs=None, outputs=[quick_msg, promos_table])
+        q5.click(lambda: ui_promo_gen(5000000, 1), inputs=None, outputs=[quick_msg, promos_table])
+        q25.click(lambda: ui_promo_gen(25000000, 1), inputs=None, outputs=[quick_msg, promos_table])
+        lock_btn.click(ui_block_key, inputs=[lock_key], outputs=[lock_msg]).then(ui_all_keys, inputs=None, outputs=[keys_table])
+        unlock_btn.click(ui_unblock_key, inputs=[lock_key], outputs=[lock_msg]).then(ui_all_keys, inputs=None, outputs=[keys_table])
+        cache_btn.click(ui_clear_cache, inputs=None, outputs=[cache_msg])
         keys_btn.click(ui_all_keys, outputs=[keys_table])
         keys_csv_btn.click(ui_export_csv, inputs=None, outputs=[keys_csv_file])
-        test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
+        src_refresh.click(ui_sources_table, inputs=None, outputs=[src_table])
+        test_btn.click(lambda sel: ui_test_source(ui_donor_number(sel)), inputs=[test_donor], outputs=[test_msg])
         promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
         promos_btn.click(ui_promos_table, outputs=[promos_table])
-        stats_btn.click(ui_analytics, inputs=None, outputs=[earnings_md, plot, stats_table])
-        log_btn.click(ui_request_log, outputs=[log_table])
-        export_btn.click(ui_export_csv, outputs=[export_file])
+        redeem_btn.click(ui_promo_redeem_admin, inputs=[promo_key, promo_code],
+                         outputs=[redeem_msg]).then(ui_promos_table, inputs=None, outputs=[promos_table])
+        stats_btn.click(ui_analytics, inputs=None, outputs=[earnings_md, plot, mplot, stats_table])
+        log_btn.click(ui_logs_table, inputs=[log_filter], outputs=[log_table])
+        log_filter.change(ui_logs_table, inputs=[log_filter], outputs=[log_table])
+        log_csv_btn.click(ui_export_logs_csv, inputs=None, outputs=[log_csv_file])
+        reset_btn.click(ui_reset_stats, inputs=None, outputs=[reset_msg]).then(ui_analytics, inputs=None, outputs=[earnings_md, plot, mplot, stats_table])
+        gr.HTML('<div class="admin-footer">🔐 AI Keys Gateway Admin · v1.1.0 · '
+                '<a href="https://github.com/licey37-nk/ai-keys-gateway" target="_blank">GitHub</a> '
+                '· Gradio 5.49.1 · Supabase</div>')
         return demo
 
 try:
