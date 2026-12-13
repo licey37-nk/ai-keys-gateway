@@ -372,6 +372,23 @@
     #toast.show { transform: translateY(0); opacity: 1; }
 
     /* ---------- Скроллбар ---------- */
+    html { scroll-behavior: smooth; }
+    @keyframes cta-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(124, 58, 237, .5); } 70% { box-shadow: 0 0 0 14px rgba(124, 58, 237, 0); } }
+    header .btn-primary { animation: cta-pulse 2.8s infinite; }
+    #key-ind { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 12px; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); font-size: 15px; }
+    #mobile-menu { position: fixed; top: 118px; left: 12px; right: 12px; z-index: 60; display: none; flex-direction: column; gap: 2px; padding: 10px; }
+    #mobile-menu.open { display: flex; }
+    #mobile-menu button, #mobile-menu a { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: none; background: transparent; color: #E2E8F0; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; text-decoration: none; }
+    #mobile-menu button:hover, #mobile-menu a:hover { background: rgba(124, 58, 237, .14); color: #fff; }
+    #mobile-menu .mm-cta { margin-top: 6px; background: linear-gradient(135deg, #7C3AED, #06B6D4); color: #fff; justify-content: center; }
+    @media (min-width: 768px) { #mobile-menu { display: none !important; } }
+    @media print {
+      body.printing-doc * { visibility: hidden !important; }
+      body.printing-doc .printing, body.printing-doc .printing * { visibility: visible !important; }
+      body.printing-doc .printing { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; color: #000 !important; }
+      body.printing-doc .printing .legal-ico, body.printing-doc .printing .legal-arrow, body.printing-doc .printing .print-btn { display: none !important; }
+      body.printing-doc .printing h3, body.printing-doc .printing p, body.printing-doc .printing strong { color: #000 !important; }
+    }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: var(--bg); }
     ::-webkit-scrollbar-thumb { background: rgba(124,58,237,.45); border-radius: 8px; }
@@ -855,12 +872,27 @@
         <span class="text-[15px] font-bold tracking-tight text-white">AI Keys <span class="text-violet-400">Gateway</span></span>
       </a>
       <div class="flex items-center gap-2">
+        <span id="key-ind" title="Ключ сохранён в этом браузере" class="hidden">🔑</span>
+        <button id="burger" type="button" title="Меню" class="btn btn-ghost rounded-xl px-3 py-2 text-sm md:hidden">☰</button>
         <button id="theme-toggle" type="button" title="Светлая / тёмная тема" class="btn btn-ghost rounded-xl px-3 py-2 text-sm">🌙</button>
         <button id="sound-toggle" type="button" title="Звук кликов" class="btn btn-ghost rounded-xl px-3 py-2 text-sm">🔇</button>
         <a href="#" class="vk-link btn btn-primary rounded-xl px-4 py-2 text-sm font-semibold text-white" target="_blank" rel="noopener">Получить доступ</a>
       </div>
     </nav>
   </header>
+
+  <!-- Мобильное меню (бургер) -->
+  <div id="mobile-menu" class="glass">
+    <button type="button" data-panel="home">🏠 Главная</button>
+    <button type="button" data-panel="pricing">💎 Тарифы</button>
+    <button type="button" data-panel="dashboard">🔐 Личный кабинет</button>
+    <button type="button" data-panel="stats">📊 Статистика</button>
+    <button type="button" data-panel="playground">🎮 Песочница</button>
+    <button type="button" data-panel="models">📚 Модели</button>
+    <button type="button" data-panel="docs">📖 Документация</button>
+    <button type="button" data-panel="legal">⚖️ Документы</button>
+    <a href="#" class="vk-link mm-cta" target="_blank" rel="noopener">💎 Получить доступ</a>
+  </div>
 
   <!-- Табы + хлебные крошки -->
   <div id="tab-bar" class="sticky top-[60px] z-40 bg-gradient-to-b from-[#090B10] via-[#090B10]/90 to-transparent pb-2 pt-3">
@@ -997,6 +1029,28 @@
         </div>
       </div>
 
+    <!-- ============ ОТЗЫВЫ ============ -->
+    <div id="reviews" class="mx-auto mt-16 w-full max-w-5xl px-4 text-left sm:px-6">
+      <h2 class="text-center text-2xl font-bold text-white sm:text-3xl">💬 Отзывы</h2>
+      <p class="mt-2 text-center text-sm text-gray-400">Что говорят разработчики, которые уже подключили шлюз</p>
+      <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="glass reveal rounded-2xl p-5">
+          <p class="text-amber-300">⭐⭐⭐⭐⭐</p>
+          <p class="mt-3 text-sm leading-relaxed text-gray-300">Подключил за пять минут: заменил base_url и ключ — всё заработало. Удобно, что список моделей и цены видны прямо на сайте.</p>
+          <p class="mt-4 text-xs text-gray-500">— Артём, backend-разработчик</p>
+        </div>
+        <div class="glass reveal rounded-2xl p-5">
+          <p class="text-amber-300">⭐⭐⭐⭐⭐</p>
+          <p class="mt-3 text-sm leading-relaxed text-gray-300">Брал ключ на проект для хакатона. Баланс в кабинете обновляется моментально, поддержка в ВК ответила за пару минут.</p>
+          <p class="mt-4 text-xs text-gray-500">— Мария, студентка</p>
+        </div>
+        <div class="glass reveal rounded-2xl p-5">
+          <p class="text-amber-300">⭐⭐⭐⭐</p>
+          <p class="mt-3 text-sm leading-relaxed text-gray-300">Один ключ — много моделей, включая Claude и GPT. Стриминг в песочнице работает ровно, приятный тёмный интерфейс.</p>
+          <p class="mt-4 text-xs text-gray-500">— Денис, инди-разработчик</p>
+        </div>
+      </div>
+    </div>
       <button type="button" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})"
               class="scroll-down mx-auto mt-12 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400 transition hover:border-violet-500/50 hover:text-white"
               title="Листать вниз">
@@ -1491,6 +1545,9 @@
       <details class="legal-acc" id="leg-offer" name="legal">
         <summary><span class="legal-ico">📜</span><span class="legal-ttl"><span class="legal-name">Публичная оферта</span><span class="legal-sub">Договор оказания услуг · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
+          <div class="mb-4 flex justify-end">
+            <button type="button" onclick="printLegal(this)" class="print-btn btn btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-cyan-300">🖨 Печать / PDF</button>
+          </div>
       <h3>о заключении договора на оказание услуг по предоставлению доступа к программному обеспечению «AI Keys Gateway»</h3>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
       <p>Настоящий документ является официальным предложением (публичной офертой) физического лица, применяющего специальный налоговый режим «Налог на профессиональный доход» в соответствии с Федеральным законом от 27.11.2018 № 422-ФЗ, <strong>Самозанятого (ФИО скрыто в целях безопасности)</strong> (ИНН предоставляется по запросу), именуемого в дальнейшем <strong>«Исполнитель»</strong>, заключить договор на оказание услуг на изложенных ниже условиях с любым дееспособным физическим лицом, индивидуальным предпринимателем или юридическим лицом, именуемым в дальнейшем <strong>«Заказчик»</strong>, совместно именуемыми «Стороны».</p>
@@ -1583,6 +1640,9 @@
       <details class="legal-acc" id="leg-privacy" name="legal">
         <summary><span class="legal-ico">🛡️</span><span class="legal-ttl"><span class="legal-name">Политика конфиденциальности</span><span class="legal-sub">Обработка персональных данных · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
+          <div class="mb-4 flex justify-end">
+            <button type="button" onclick="printLegal(this)" class="print-btn btn btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-cyan-300">🖨 Печать / PDF</button>
+          </div>
       <p>и обработки персональных данных пользователей сервиса «AI Keys Gateway»</p>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
       <p>Настоящая Политика конфиденциальности (далее — «Политика») разработана в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» (далее — «Закон о персональных данных») и определяет порядок обработки и меры по обеспечению безопасности персональных данных, предпринимаемые Самозанятым (ФИО скрыто в целях безопасности) (ИНН предоставляется по запросу), являющимся оператором персональных данных (далее — «Оператор»), при использовании пользователями программного обеспечения (API-шлюза) «AI Keys Gateway», размещенного по адресу https://licey37-nk.github.io/ai-keys-gateway/ (далее — «Сервис»).</p>
@@ -1651,6 +1711,9 @@
       <details class="legal-acc" id="leg-terms" name="legal">
         <summary><span class="legal-ico">⚖️</span><span class="legal-ttl"><span class="legal-name">Пользовательское соглашение</span><span class="legal-sub">Правила использования сервиса · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
+          <div class="mb-4 flex justify-end">
+            <button type="button" onclick="printLegal(this)" class="print-btn btn btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-cyan-300">🖨 Печать / PDF</button>
+          </div>
       <h3>об условиях использования программного обеспечения (API-шлюза) «AI Keys Gateway»</h3>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
       <p>Настоящее Пользовательское соглашение (далее — «Соглашение») регулирует правила доступа и порядок эксплуатации программного комплекса «AI Keys Gateway», размещенного по адресу https://licey37-nk.github.io/ai-keys-gateway/ (далее — «Сервис», «API-шлюз»), предоставляемого <strong>Самозанятым (ФИО скрыто в целях безопасности)</strong> (ИНН предоставляется по запросу), именуемым в дальнейшем <strong>«Администрация»</strong>, любому лицу, использующему Сервис (далее — <strong>«Пользователь»</strong>).</p>
@@ -1709,6 +1772,9 @@
       <details class="legal-acc" id="leg-consent" name="legal">
         <summary><span class="legal-ico">✍️</span><span class="legal-ttl"><span class="legal-name">Согласие на обработку персональных данных</span><span class="legal-sub">Согласие по 152-ФЗ · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
+          <div class="mb-4 flex justify-end">
+            <button type="button" onclick="printLegal(this)" class="print-btn btn btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-cyan-300">🖨 Печать / PDF</button>
+          </div>
       <p>пользователя сервиса «AI Keys Gateway»</p>
       <p>Я, пользователь сервиса «AI Keys Gateway» (идентификатор / никнейм: Пользователь сервиса AI Keys Gateway), действуя свободно, своей волей и в своем интересе, а также подтверждая свою дееспособность, в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» даю конкретное, предметное, информированное, сознательное и однозначное согласие Оператору персональных данных — Самозанятому (ФИО скрыто в целях безопасности) (ИНН предоставляется по запросу), осуществляющему деятельность через сайт https://licey37-nk.github.io/ai-keys-gateway/, на автоматизированную обработку моих персональных и технических данных.</p>
       <p>Перечень данных, на обработку которых дается согласие:</p>
@@ -1727,6 +1793,9 @@
       <details class="legal-acc" id="leg-req" name="legal">
         <summary><span class="legal-ico">🏢</span><span class="legal-ttl"><span class="legal-name">Реквизиты и контакты</span><span class="legal-sub">Исполнитель и контакты · актуально</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
+          <div class="mb-4 flex justify-end">
+            <button type="button" onclick="printLegal(this)" class="print-btn btn btn-ghost rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-400 hover:text-cyan-300">🖨 Печать / PDF</button>
+          </div>
       <h3>Проект «AI Keys Gateway»</h3>
       <p><strong>Наименование Исполнителя:</strong> Самозанятый (ФИО скрыто в целях безопасности)</p>
       <p><strong>Правовой статус:</strong> Физическое лицо, применяющее специальный налоговый режим «Налог на профессиональный доход» (НПД) в соответствии с Федеральным законом от 27.11.2018 № 422-ФЗ «О проведении эксперимента по установлению специального налогового режима «Налог на профессиональный доход»»</p>
@@ -2209,6 +2278,20 @@
           el.open = true;
           try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
         }, 60);
+      }
+
+      function printLegal(btn) {
+        var d = btn && btn.closest ? btn.closest("details") : null;
+        if (!d) return;
+        d.open = true;
+        showPanel("legal");
+        document.body.classList.add("printing-doc");
+        d.classList.add("printing");
+        setTimeout(function () {
+          window.print();
+          document.body.classList.remove("printing-doc");
+          d.classList.remove("printing");
+        }, 150);
       }
 
       function showPanel(name) {
@@ -3613,6 +3696,24 @@
           showToast(theme === "light" ? "Светлая тема включена" : "Тёмная тема включена", true);
         });
 
+        try {
+          if (localStorage.getItem("aikeys_key") || localStorage.getItem("aikeys_chat_key")) {
+            var ki = $("key-ind");
+            if (ki) ki.classList.remove("hidden");
+          }
+        } catch (e) {}
+
+        var mm = $("mobile-menu"), bb = $("burger");
+        if (mm && bb) {
+          bb.addEventListener("click", function () { mm.classList.toggle("open"); });
+          Array.prototype.forEach.call(mm.querySelectorAll("button[data-panel]"), function (el) {
+            el.addEventListener("click", function () {
+              showPanel(el.getAttribute("data-panel"));
+              mm.classList.remove("open");
+            });
+          });
+        }
+
         $("history-toggle").addEventListener("click", openHistory);
         $("history-close").addEventListener("click", closeHistory);
         $("chat-new").addEventListener("click", function () { newChatSession(false); });
@@ -3843,6 +3944,7 @@
       window.showPanel = showPanel;
       window.openModal = openModal;
       window.openLegal = openLegal;
+      window.printLegal = printLegal;
       (function () {
         try {
           if (localStorage.getItem("aikeys_consent") === "1") {
