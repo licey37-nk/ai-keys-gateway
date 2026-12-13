@@ -663,59 +663,168 @@
     html.light [class*="border-white/"] { border-color: rgba(15,23,42,.1); }
     html.light [class*="bg-white/"]:not(.chat-avatar):not(.chat-user) { background-color: rgba(15,23,42,.04); }
     html.light pre.font-mono-g { background: #0F172A; }
-    /* ---------- Юридические аккордеоны (glassmorphism) ---------- */
-    .legal-list { display: flex; flex-direction: column; gap: 12px; text-align: left; }
-    .legal-acc {
+    /* ---------- Юридические документы (premium glass) ---------- */
+    .legal-list { display: flex; flex-direction: column; gap: 16px; text-align: left; }
+    .legal-toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .legal-toc-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 16px; min-height: 40px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255,255,255,.12);
       background: rgba(255,255,255,.04);
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 16px;
-      overflow: hidden;
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      color: #A5B4FC; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .25s ease;
     }
-    .legal-acc:hover { border-color: rgba(139,92,246,.35); box-shadow: 0 0 24px rgba(139,92,246,.12); }
-    .legal-acc[open] { border-color: rgba(139,92,246,.5); box-shadow: 0 8px 32px rgba(0,0,0,.35), 0 0 30px rgba(139,92,246,.15); background: rgba(255,255,255,.055); }
+    .legal-toc-btn:hover {
+      border-color: rgba(139,92,246,.55); background: rgba(139,92,246,.12);
+      box-shadow: 0 0 18px rgba(139,92,246,.25); transform: translateY(-1px); color: #DDD6FE;
+    }
+    .legal-acc {
+      position: relative;
+      background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 20px;
+      overflow: hidden;
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 24px rgba(0,0,0,.25);
+      transition: box-shadow .35s ease, background .3s ease;
+    }
+    .legal-acc::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+      background: linear-gradient(135deg, rgba(139,92,246,.85), rgba(34,211,238,.55), rgba(139,92,246,.85));
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    }
+    .legal-acc:hover, .legal-acc[open] { box-shadow: 0 8px 40px rgba(0,0,0,.4), 0 0 32px rgba(139,92,246,.18); }
+    .legal-acc:hover::before, .legal-acc[open]::before { opacity: 1; }
+    .legal-acc[open] { background: linear-gradient(160deg, rgba(139,92,246,.09), rgba(34,211,238,.04) 60%, rgba(255,255,255,.02)); }
     .legal-acc summary {
       list-style: none; cursor: pointer; user-select: none;
-      display: flex; align-items: center; gap: 12px;
-      padding: 16px 18px; min-height: 44px;
-      font-weight: 600; font-size: 15px; color: var(--text, #F1F5F9);
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 20px;
     }
     .legal-acc summary::-webkit-details-marker { display: none; }
-    .legal-acc summary:focus-visible { outline: 2px solid rgba(139,92,246,.6); outline-offset: -3px; }
-    .legal-icon { flex: none; font-size: 18px; }
+    .legal-acc summary:focus-visible { outline: 2px solid rgba(139,92,246,.7); outline-offset: -3px; }
+    .legal-ico {
+      flex: none; width: 46px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; border-radius: 14px;
+      background: linear-gradient(135deg, rgba(139,92,246,.25), rgba(34,211,238,.15));
+      border: 1px solid rgba(139,92,246,.35);
+      box-shadow: inset 0 0 12px rgba(139,92,246,.15);
+      transition: transform .3s cubic-bezier(.22,1,.36,1), box-shadow .3s ease;
+    }
+    .legal-acc:hover .legal-ico, .legal-acc[open] .legal-ico {
+      transform: scale(1.08);
+      box-shadow: inset 0 0 16px rgba(139,92,246,.25), 0 0 16px rgba(139,92,246,.3);
+    }
+    .legal-ttl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .legal-name { font-weight: 700; font-size: 16px; color: var(--text, #F1F5F9); letter-spacing: .01em; }
+    .legal-sub { font-size: 12px; color: #8B93A7; }
     .legal-arrow {
-      flex: none; margin-left: auto; width: 26px; height: 26px;
+      flex: none; margin-left: auto; width: 30px; height: 30px;
       display: flex; align-items: center; justify-content: center;
       border: 1px solid rgba(255,255,255,.12); border-radius: 9999px;
-      background: rgba(255,255,255,.05); color: #94A3B8; font-size: 12px;
-      transition: transform .3s cubic-bezier(.22,1,.36,1), background .25s ease, color .25s ease;
+      background: rgba(255,255,255,.05); color: #94A3B8; font-size: 13px;
+      transition: transform .35s cubic-bezier(.22,1,.36,1), background .25s ease, color .25s ease;
     }
-    .legal-acc[open] .legal-arrow { transform: rotate(180deg); background: rgba(139,92,246,.18); color: #C4B5FD; }
-    .legal-body { padding: 2px 18px 18px; font-size: 14px; line-height: 1.7; color: #9CA3AF; overflow-wrap: anywhere; }
-    .legal-body h3 { color: var(--text, #F1F5F9); font-size: 15px; font-weight: 700; margin: 18px 0 6px; }
-    .legal-body h4 { color: #C4B5FD; font-size: 14px; font-weight: 600; margin: 14px 0 4px; }
-    .legal-body p { margin: 8px 0; }
-    .legal-body ul { margin: 6px 0 10px; padding-left: 20px; list-style: disc; }
-    .legal-body li { margin: 4px 0; }
+    .legal-acc[open] .legal-arrow { transform: rotate(180deg); background: rgba(139,92,246,.22); color: #DDD6FE; }
+    .legal-body {
+      padding: 4px 24px 24px;
+      font-size: 15px; line-height: 1.7; color: #B6BDD1;
+      overflow-wrap: anywhere;
+      animation: legal-open .45s cubic-bezier(.22,1,.36,1);
+    }
+    @keyframes legal-open {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .legal-body h3 {
+      color: transparent;
+      background: linear-gradient(90deg, #C4B5FD, #67E8F9);
+      -webkit-background-clip: text; background-clip: text;
+      font-size: 16px; font-weight: 800; letter-spacing: .04em;
+      margin: 26px 0 10px; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(139,92,246,.25);
+      break-after: avoid-column;
+    }
+    .legal-body > h3:first-child { margin-top: 10px; }
+    .legal-body h4 { color: #A5B4FC; font-size: 14.5px; font-weight: 700; margin: 16px 0 6px; break-after: avoid-column; }
+    .legal-body p { margin: 10px 0; }
+    .legal-body ul { margin: 8px 0 12px; padding-left: 22px; list-style: none; }
+    .legal-body li { margin: 6px 0; position: relative; padding-left: 6px; break-inside: avoid-column; }
+    .legal-body li::before { content: "▸"; position: absolute; left: -14px; top: 0; color: #8B5CF6; font-size: 12px; }
+    .legal-body strong { color: #E9E4FF; font-weight: 700; }
     .legal-body code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em;
-      background: rgba(139,92,246,.12); border: 1px solid rgba(139,92,246,.2);
-      border-radius: 6px; padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em;
+      background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.25);
+      border-radius: 6px; padding: 1px 6px; color: #DDD6FE;
+    }
+    .legal-hl {
+      background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(34,211,238,.08));
+      border-left: 3px solid #8B5CF6;
+      border-radius: 10px; padding: 12px 14px !important;
+      break-inside: avoid-column;
+    }
+    .legal-hl strong { color: #F5F3FF; }
+    @media (min-width: 1024px) {
+      .legal-body { column-count: 2; column-gap: 44px; column-rule: 1px solid rgba(255,255,255,.07); }
     }
     .legal-meta { font-size: 12px; color: #6B7280; }
-    html.light .legal-acc { background: rgba(255,255,255,.65); border-color: rgba(15,23,42,.1); }
-    html.light .legal-acc[open] { background: rgba(255,255,255,.85); box-shadow: 0 10px 30px rgba(15,23,42,.08); }
-    html.light .legal-acc summary { color: #0F172A; }
-    html.light .legal-arrow { border-color: rgba(15,23,42,.12); background: rgba(15,23,42,.04); color: #64748B; }
-    html.light .legal-acc[open] .legal-arrow { background: rgba(124,58,237,.12); color: #7C3AED; }
+    .legal-consent {
+      position: relative;
+      display: flex; align-items: flex-start; gap: 12px;
+      margin-top: 16px; padding: 14px 16px;
+      border-radius: 14px; cursor: pointer;
+      border: 1px solid rgba(139,92,246,.25);
+      background: linear-gradient(135deg, rgba(139,92,246,.1), rgba(34,211,238,.05));
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-size: 13px; line-height: 1.55; color: #C9CFDF;
+      transition: border-color .25s ease, box-shadow .25s ease;
+    }
+    .legal-consent:hover { border-color: rgba(139,92,246,.5); box-shadow: 0 0 20px rgba(139,92,246,.15); }
+    .legal-consent input { position: absolute; opacity: 0; pointer-events: none; }
+    .legal-box {
+      flex: none; width: 22px; height: 22px; margin-top: 1px;
+      border-radius: 7px;
+      border: 2px solid rgba(139,92,246,.55);
+      background: rgba(255,255,255,.06);
+      display: flex; align-items: center; justify-content: center;
+      transition: all .2s ease;
+    }
+    .legal-box svg { width: 13px; height: 13px; opacity: 0; transform: scale(.4); transition: all .2s cubic-bezier(.22,1,.36,1); color: #fff; }
+    .legal-consent input:checked ~ .legal-box {
+      background: linear-gradient(135deg, #8B5CF6, #06B6D4);
+      border-color: transparent; box-shadow: 0 0 14px rgba(139,92,246,.5);
+    }
+    .legal-consent input:checked ~ .legal-box svg { opacity: 1; transform: scale(1); }
+    .legal-consent input:focus-visible ~ .legal-box { outline: 2px solid rgba(139,92,246,.7); outline-offset: 2px; }
+    html.light .legal-acc { background: rgba(255,255,255,.72); box-shadow: 0 6px 24px rgba(15,23,42,.08); }
+    html.light .legal-acc[open] { background: rgba(255,255,255,.9); }
+    html.light .legal-name { color: #0F172A; }
+    html.light .legal-sub { color: #64748B; }
+    html.light .legal-ico { background: linear-gradient(135deg, rgba(124,58,237,.12), rgba(6,182,212,.1)); border-color: rgba(124,58,237,.3); }
     html.light .legal-body { color: #475569; }
-    html.light .legal-body h3 { color: #0F172A; }
+    html.light .legal-body strong { color: #1E1B4B; }
+    html.light .legal-body h3 { background: linear-gradient(90deg, #6D28D9, #0891B2); -webkit-background-clip: text; background-clip: text; border-bottom-color: rgba(124,58,237,.25); }
     html.light .legal-body h4 { color: #6D28D9; }
-    html.light .legal-body code { background: rgba(124,58,237,.08); border-color: rgba(124,58,237,.18); color: #5B21B6; }
+    html.light .legal-body li::before { color: #7C3AED; }
+    html.light .legal-body code { background: rgba(124,58,237,.08); border-color: rgba(124,58,237,.2); color: #5B21B6; }
+    html.light .legal-hl { background: linear-gradient(135deg, rgba(124,58,237,.08), rgba(6,182,212,.06)); }
+    html.light .legal-hl strong { color: #4C1D95; }
+    html.light .legal-toc-btn { background: rgba(15,23,42,.03); border-color: rgba(15,23,42,.12); color: #6D28D9; }
+    html.light .legal-toc-btn:hover { border-color: rgba(124,58,237,.5); background: rgba(124,58,237,.08); box-shadow: 0 0 14px rgba(124,58,237,.15); color: #5B21B6; }
+    html.light .legal-consent { background: linear-gradient(135deg, rgba(124,58,237,.06), rgba(6,182,212,.04)); color: #334155; }
     @media (max-width: 640px) {
-      .legal-acc summary { padding: 13px 14px; font-size: 14px; gap: 10px; }
-      .legal-body { padding: 2px 14px 14px; font-size: 13.5px; word-break: break-word; }
+      .legal-acc summary { padding: 14px; gap: 11px; }
+      .legal-ico { width: 40px; height: 40px; font-size: 20px; border-radius: 12px; }
+      .legal-name { font-size: 14.5px; }
+      .legal-sub { font-size: 11px; }
+      .legal-body { padding: 2px 14px 18px; font-size: 14px; word-break: break-word; column-count: 1 !important; }
+      .legal-toc-btn { padding: 8px 12px; font-size: 12px; }
+      .legal-consent { padding: 12px; }
     }
   </style>
 </head>
@@ -984,10 +1093,11 @@
         </div>
 
         <!-- Согласие с юридическими условиями -->
-        <label class="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/[.03] px-3.5 py-3 text-[13px] leading-relaxed text-gray-400 transition hover:border-violet-500/30">
-          <input id="legal-consent" type="checkbox" class="mt-0.5 h-4 w-4 shrink-0 accent-violet-500"
+        <label class="legal-consent">
+          <input id="legal-consent" type="checkbox"
                  onchange="try{localStorage.setItem('aikeys_consent',this.checked?'1':'0')}catch(e){}" />
-          <span>Я принимаю условия <a href="#" class="text-violet-300 underline decoration-dotted underline-offset-2" onclick="event.preventDefault();openLegal('leg-offer')">Публичной оферты</a> и <a href="#" class="text-violet-300 underline decoration-dotted underline-offset-2" onclick="event.preventDefault();openLegal('leg-privacy')">Политики конфиденциальности</a></span>
+          <span class="legal-box" aria-hidden="true"><svg viewBox="0 0 12 10" fill="none"><path d="M1 5.2 4.4 8.6 11 1.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span>Я принимаю условия <a href="#" class="font-semibold text-violet-300 underline decoration-dotted underline-offset-2" onclick="event.preventDefault();openLegal('leg-offer')">Публичной оферты</a> и <a href="#" class="font-semibold text-cyan-300 underline decoration-dotted underline-offset-2" onclick="event.preventDefault();openLegal('leg-privacy')">Политики конфиденциальности</a></span>
         </label>
         <p id="check-status" class="mt-2 hidden text-xs text-gray-400"></p>
 
@@ -1370,9 +1480,16 @@
           <h2 class="text-2xl font-bold text-white sm:text-3xl">⚖️ Юридическая информация</h2>
           <p class="mt-2 text-sm text-gray-400">Официальные документы сервиса. Нажмите на документ, чтобы раскрыть текст.</p>
         </div>
+        <div class="legal-toc mt-8" role="navigation" aria-label="Оглавление документов">
+          <button type="button" class="legal-toc-btn" onclick="openLegal('leg-offer')">📜 Оферта</button>
+          <button type="button" class="legal-toc-btn" onclick="openLegal('leg-privacy')">🛡️ Конфиденциальность</button>
+          <button type="button" class="legal-toc-btn" onclick="openLegal('leg-terms')">⚖️ Соглашение</button>
+          <button type="button" class="legal-toc-btn" onclick="openLegal('leg-consent')">✍️ Согласие</button>
+          <button type="button" class="legal-toc-btn" onclick="openLegal('leg-req')">🏢 Реквизиты</button>
+        </div>
         <div class="legal-list mt-8">
-      <details class="legal-acc" id="leg-offer">
-        <summary><span class="legal-icon">📜</span>Публичная оферта<span class="legal-arrow" aria-hidden="true">▾</span></summary>
+      <details class="legal-acc" id="leg-offer" name="legal">
+        <summary><span class="legal-ico">📜</span><span class="legal-ttl"><span class="legal-name">Публичная оферта</span><span class="legal-sub">Договор оказания услуг · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
       <h3>о заключении договора на оказание услуг по предоставлению доступа к программному обеспечению «AI Keys Gateway»</h3>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
@@ -1419,11 +1536,11 @@
       <p>4.4.2. Обращаться к Исполнителю по контактам <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a> для получения консультаций по работе Сервиса или оформления возврата в случаях, прямо предусмотренных разделом 5 Оферты.</p>
       <h3><strong>5. УСЛОВИЯ ПРИЕМКИ УСЛУГ И ВОЗВРАТА ДЕНЕЖНЫХ СРЕДСТВ</strong></h3>
       <p>5.1. Услуги по предоставлению доступа к Программному обеспечению считаются оказанными Исполнителем надлежащим образом и принятыми Заказчиком в полном объеме с момента выдачи Заказчику рабочего API-ключа и совершения Заказчиком первого успешного технического обращения (активации ключа, списания хотя бы 1 базового токена) к API-шлюзу.</p>
-      <p>5.2. Возврат уплаченных денежных средств возможен <strong>исключительно</strong> при одновременном соблюдении следующих условий:</p>
+      <p class="legal-hl">5.2. Возврат уплаченных денежных средств возможен <strong>исключительно</strong> при одновременном соблюдении следующих условий:</p>
       <p>5.2.1. API-ключ не был активирован Заказчиком (с момента выдачи ключа не было совершено ни одного запроса к API-шлюзу, остаток лимита базовых токенов составляет 100% от номинала тарифа);</p>
       <p>5.2.2. С момента оплаты и выдачи API-ключа прошло не более <strong>7 (семи) календарных дней</strong>;</p>
       <p>5.2.3. Заказчик направил мотивированное требование о возврате Исполнителю через <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a> с указанием реквизитов платежа и чека самозанятого.</p>
-      <p>5.3. <strong>Если API-ключ использовался (активирован) хотя бы для одного запроса, возврат денежных средств за неиспользованный остаток лимита базовых токенов не производится</strong>, так как услуга по предоставлению доступа к программному обеспечению считается оказанной в момент начала фактического использования предоставленного ресурса (ст. 32 Закона РФ «О защите прав потребителей» с учетом компенсации фактически понесенных Исполнителем расходов на резервирование мощностей у доноров API).</p>
+      <p class="legal-hl">5.3. <strong>Если API-ключ использовался (активирован) хотя бы для одного запроса, возврат денежных средств за неиспользованный остаток лимита базовых токенов не производится</strong>, так как услуга по предоставлению доступа к программному обеспечению считается оказанной в момент начала фактического использования предоставленного ресурса (ст. 32 Закона РФ «О защите прав потребителей» с учетом компенсации фактически понесенных Исполнителем расходов на резервирование мощностей у доноров API).</p>
       <p>5.4. В случае полного технического отказа (неработоспособности) самого API-шлюза по вине Исполнителя, продолжающегося непрерывно более 72 (семидесяти двух) часов подряд, Исполнитель по выбору Заказчика гарантирует:</p>
       <ul>
         <li>бесплатную замену нерабочего API-ключа на новый ключ с эквивалентным остатком базовых токенов; либо</li>
@@ -1463,8 +1580,8 @@
       <p><strong>Контакт для связи и поддержки:</strong> <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a></p>
         </div>
       </details>
-      <details class="legal-acc" id="leg-privacy">
-        <summary><span class="legal-icon">🛡️</span>Политика конфиденциальности<span class="legal-arrow" aria-hidden="true">▾</span></summary>
+      <details class="legal-acc" id="leg-privacy" name="legal">
+        <summary><span class="legal-ico">🛡️</span><span class="legal-ttl"><span class="legal-name">Политика конфиденциальности</span><span class="legal-sub">Обработка персональных данных · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
       <p>и обработки персональных данных пользователей сервиса «AI Keys Gateway»</p>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
@@ -1521,7 +1638,7 @@
         <li>в любой момент отозвать свое согласие на обработку персональных данных и потребовать полного удаления своих данных из базы данных Сервиса.</li>
       </ul>
       <p>6.2. Для реализации права на удаление данных или отзыва согласия Пользователь направляет соответствующее обращение в свободной форме Оператору через официальный контакт в Telegram: <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a>.</p>
-      <p>6.3. Оператор обязуется рассмотреть обращение и безвозвратно удалить персональные данные Пользователя (никнейм ВК, связку с IP-адресами и учетную запись) из базы данных Supabase в течение 10 (десяти) рабочих дней с момента получения запроса. Пользователь уведомляется, что удаление данных влечет за собой техническую аннуляцию привязанного API-ключа без возврата средств за неизрасходованный остаток базовых токенов.</p>
+      <p class="legal-hl">6.3. Оператор обязуется рассмотреть обращение и безвозвратно удалить персональные данные Пользователя (никнейм ВК, связку с IP-адресами и учетную запись) из базы данных Supabase в течение 10 (десяти) рабочих дней с момента получения запроса. Пользователь уведомляется, что удаление данных влечет за собой техническую аннуляцию привязанного API-ключа без возврата средств за неизрасходованный остаток базовых токенов.</p>
       <h3>7. ЗАКЛЮЧИТЕЛЬНЫЕ ПОЛОЖЕНИЯ И КОНТАКТЫ ОПЕРАТОРА</h3>
       <p>7.1. Оператор вправе вносить изменения в настоящую Политику конфиденциальности в одностороннем порядке. Новая редакция Политики вступает в силу с момента ее размещения на сайте https://licey37-nk.github.io/ai-keys-gateway/.</p>
       <p>7.2. Все вопросы, предложения и запросы, связанные с обработкой и защитой персональных данных, направляются Оператору по следующим реквизитам:</p>
@@ -1531,8 +1648,8 @@
       <p>Контакт для обращений (Telegram): <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a></p>
         </div>
       </details>
-      <details class="legal-acc" id="leg-terms">
-        <summary><span class="legal-icon">📄</span>Пользовательское соглашение<span class="legal-arrow" aria-hidden="true">▾</span></summary>
+      <details class="legal-acc" id="leg-terms" name="legal">
+        <summary><span class="legal-ico">⚖️</span><span class="legal-ttl"><span class="legal-name">Пользовательское соглашение</span><span class="legal-sub">Правила использования сервиса · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
       <h3>об условиях использования программного обеспечения (API-шлюза) «AI Keys Gateway»</h3>
       <p>Дата публикации и вступления в силу: «13» декабря 2026 г.</p>
@@ -1543,9 +1660,9 @@
       <p>1.2. Администрация предоставляет Пользователю право использования функционала API-шлюза путем отправки HTTPS-запросов с указанием действительного API-ключа <code>sk-aikeys-...</code> в заголовке авторизации (Authorization: Bearer <code>sk-aikeys-...</code>).</p>
       <p>1.3. Пользователь обязуется использовать API-шлюз строго в соответствии с технической документацией, опубликованной на сайте https://licey37-nk.github.io/ai-keys-gateway/, соблюдая установленные ограничения по частоте запросов (Rate Limits) и размеру контекстного окна выбранной модели.</p>
       <p>1.4. Пользователь самостоятельно несет полную юридическую и техническую ответственность за интеграцию API-шлюза в свои программные продукты (веб-сайты, Telegram-боты, мобильные приложения, скрипты), а также за действия конечных пользователей своих продуктов.</p>
-      <p>1.5. Пользователь обязан хранить свой API-ключ в тайне. Запрещается размещать API-ключ в открытом клиентском коде (HTML/JavaScript браузера, публичных репозиториях GitHub/GitLab, декомпилируемых клиентских приложениях), если это позволяет третьим лицам неконтролируемо расходовать лимит базовых токенов.</p>
+      <p class="legal-hl">1.5. Пользователь обязан хранить свой API-ключ в тайне. Запрещается размещать API-ключ в открытом клиентском коде (HTML/JavaScript браузера, публичных репозиториях GitHub/GitLab, декомпилируемых клиентских приложениях), если это позволяет третьим лицам неконтролируемо расходовать лимит базовых токенов.</p>
       <h3>2. СТРОГИЕ ЗАПРЕТЫ ПРИ ЭКСПЛУАТАЦИИ СЕРВИСА</h3>
-      <p>2.1. При использовании Сервиса «AI Keys Gateway» Пользователю <strong>категорически запрещается</strong>:</p>
+      <p class="legal-hl">2.1. При использовании Сервиса «AI Keys Gateway» Пользователю <strong>категорически запрещается</strong>:</p>
       <p><strong>2.1.1. Нарушать законодательство Российской Федерации:</strong> Использовать API-шлюз для генерации, обработки, перевода или распространения информации и контента, запрещенного законодательством РФ, включая, но не ограничиваясь:</p>
       <ul>
         <li>материалами, содержащими призывы к экстремистской и террористической деятельности, массовым беспорядкам, разжиганию социальной, расовой, национальной или религиозной розни;</li>
@@ -1576,7 +1693,7 @@
         <li>заблокировать доступ к API-шлюзу по IP-адресу Пользователя;</li>
         <li>полностью прекратить предоставление доступа к Сервису.</li>
       </ul>
-      <p><strong>3.3. При блокировке API-ключа за нарушение правил настоящего Соглашения возврат денежных средств за неиспользованный остаток лимита базовых токенов не производится.</strong> Удержанная сумма рассматривается Сторонами как штрафная неустойка за нарушение договорных обязательств и компенсация технических рисков Администрации, связанных с возможной потерей каналов доступа к донорам API.</p>
+      <p class="legal-hl"><strong>3.3. При блокировке API-ключа за нарушение правил настоящего Соглашения возврат денежных средств за неиспользованный остаток лимита базовых токенов не производится.</strong> Удержанная сумма рассматривается Сторонами как штрафная неустойка за нарушение договорных обязательств и компенсация технических рисков Администрации, связанных с возможной потерей каналов доступа к донорам API.</p>
       <p>3.4. В случае если противоправные действия Пользователя повлекли причинение реального ущерба Администрации (включая блокировку аккаунтов Администрации у поставщиков API или предъявление претензий со стороны государственных органов), Администрация вправе требовать от Пользователя полного возмещения причиненных убытков в порядке, предусмотренном Гражданским кодексом РФ.</p>
       <h3><strong>4. ИНТЕЛЛЕКТУАЛЬНЫЕ ПРАВА И ОТКАЗ ОТ ГАРАНТИЙ</strong></h3>
       <p>4.1. Все исключительные права на программный код API-шлюза «AI Keys Gateway», его архитектуру, дизайн сайта https://licey37-nk.github.io/ai-keys-gateway/ и сопутствующую документацию принадлежат Администрации (Самозанятому (ФИО скрыто в целях безопасности)).</p>
@@ -1589,8 +1706,8 @@
       <p>5.3. По всем вопросам, связанным с исполнением настоящего Соглашения, Пользователь может обратиться к Администрации через официальный контакт в Telegram: <strong><a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a></strong>.</p>
         </div>
       </details>
-      <details class="legal-acc" id="leg-consent">
-        <summary><span class="legal-icon">✍️</span>Согласие на обработку персональных данных<span class="legal-arrow" aria-hidden="true">▾</span></summary>
+      <details class="legal-acc" id="leg-consent" name="legal">
+        <summary><span class="legal-ico">✍️</span><span class="legal-ttl"><span class="legal-name">Согласие на обработку персональных данных</span><span class="legal-sub">Согласие по 152-ФЗ · ред. 13.12.2026</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
       <p>пользователя сервиса «AI Keys Gateway»</p>
       <p>Я, пользователь сервиса «AI Keys Gateway» (идентификатор / никнейм: Пользователь сервиса AI Keys Gateway), действуя свободно, своей волей и в своем интересе, а также подтверждая свою дееспособность, в соответствии с требованиями Федерального закона от 27.07.2006 № 152-ФЗ «О персональных данных» даю конкретное, предметное, информированное, сознательное и однозначное согласие Оператору персональных данных — Самозанятому (ФИО скрыто в целях безопасности) (ИНН предоставляется по запросу), осуществляющему деятельность через сайт https://licey37-nk.github.io/ai-keys-gateway/, на автоматизированную обработку моих персональных и технических данных.</p>
@@ -1607,8 +1724,8 @@
       <p>Настоящее согласие действует с момента его предоставления (проставления отметки в веб-форме / оформления заказа) до достижения целей обработки либо до момента его отзыва мной путем направления письменного уведомления Оператору по контакту <a href="https://vk.me/club244159671" target="_blank" rel="noopener" class="text-violet-300 underline decoration-dotted underline-offset-2">vk.me/club244159671</a>. С Политикой конфиденциальности, размещенной по адресу https://licey37-nk.github.io/ai-keys-gateway/, ознакомлен(а) и согласен(на).</p>
         </div>
       </details>
-      <details class="legal-acc" id="leg-req">
-        <summary><span class="legal-icon">🏢</span>Реквизиты и контакты<span class="legal-arrow" aria-hidden="true">▾</span></summary>
+      <details class="legal-acc" id="leg-req" name="legal">
+        <summary><span class="legal-ico">🏢</span><span class="legal-ttl"><span class="legal-name">Реквизиты и контакты</span><span class="legal-sub">Исполнитель и контакты · актуально</span></span><span class="legal-arrow" aria-hidden="true">▾</span></summary>
         <div class="legal-body">
       <h3>Проект «AI Keys Gateway»</h3>
       <p><strong>Наименование Исполнителя:</strong> Самозанятый (ФИО скрыто в целях безопасности)</p>
