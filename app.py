@@ -725,75 +725,251 @@ def ui_export_csv():
     return path
 
 # ---------- GRADIO BLOCKS ----------
+def ui_earnings():
+    d = load_data()
+    log = d.get("request_log") or []
+    billed = sum(int(e.get("billed", 0)) for e in log)
+    ok = sum(1 for e in log if str(e.get("status", "")).startswith("2"))
+    revenue = billed / 1000.0 * PRICE_PER_1K
+    return (
+        "### 💰 Примерный доход: **" + f"{revenue:.2f}".replace(",", " ") + " ₽**\n\n"
+        + "Списано токенов: **" + f"{billed}".replace(",", " ") + "** · "
+        + "запросов в логе: **" + str(len(log)) + "** · "
+        + "успешных (2xx): **" + str(ok) + "** · "
+        + "тариф: **" + f"{PRICE_PER_1K:g}" + " ₽ / 1K токенов**"
+    )
+
+
+def ui_tokens_plot():
+    rows = ui_stats_24h()
+    data = [r for r in rows[:-1] if r and r[0] != "ИТОГО за 24ч"]
+    try:
+        import pandas as pd
+        return pd.DataFrame(data, columns=["hour", "tokens", "revenue"])
+    except Exception:
+        return None
+
+
+def ui_analytics():
+    return ui_earnings(), ui_tokens_plot(), ui_stats_24h()
+
+
+ADMIN_CSS = """
+footer { display: none !important; }
+.gradio-container, body { background: #090B10 !important; color: #F8FAFC !important; }
+/* ---------- вкладки ---------- */
+.tab-nav { border-bottom: 1px solid rgba(255,255,255,.08) !important; gap: 4px !important; }
+.tab-nav button {
+    font-size: 14px !important; font-weight: 600 !important;
+    color: #94A3B8 !important; background: transparent !important;
+    border: none !important; border-radius: 10px 10px 0 0 !important;
+    padding: 10px 16px !important;
+}
+.tab-nav button.selected {
+    color: #F8FAFC !important;
+    background: linear-gradient(135deg, rgba(124,58,237,.18), rgba(6,182,212,.12)) !important;
+    box-shadow: inset 0 -2px 0 #7C3AED !important;
+}
+/* ---------- карточки ---------- */
+.admin-card {
+    background: rgba(255,255,255,.03) !important;
+    border: 1px solid rgba(255,255,255,.1) !important;
+    border-radius: 16px !important;
+    padding: 14px !important;
+    transition: border-color .25s ease, box-shadow .25s ease;
+}
+.admin-card:hover {
+    border-color: rgba(124,58,237,.45) !important;
+    box-shadow: 0 0 24px rgba(124,58,237,.12);
+}
+.admin-row { align-items: stretch !important; gap: 14px !important; }
+/* ---------- поля ввода: стеклянные карточки ---------- */
+input[type="text"], input[type="number"], input[type="password"], textarea {
+    background: rgba(255,255,255,.03) !important;
+    border: 1px solid rgba(255,255,255,.1) !important;
+    border-radius: 12px !important;
+    color: #F8FAFC !important;
+}
+input::placeholder, textarea::placeholder { color: #64748B !important; }
+input:focus, textarea:focus {
+    border-color: rgba(124,58,237,.65) !important;
+    box-shadow: 0 0 0 2px rgba(124,58,237,.25) !important;
+}
+label span { color: #CBD5E1 !important; }
+/* ---------- кнопки: градиент, без рамок ---------- */
+.gr-button { border-radius: 12px !important; font-weight: 700 !important; }
+.gr-button-primary {
+    background: linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%) !important;
+    border: none !important; color: #FFFFFF !important;
+    box-shadow: 0 4px 14px rgba(124,58,237,.35) !important;
+    font-size: 15px !important; padding: 10px 18px !important;
+    transition: box-shadow .2s ease, transform .2s ease;
+}
+.gr-button-primary:hover {
+    box-shadow: 0 6px 22px rgba(6,182,212,.45) !important;
+    transform: translateY(-1px);
+}
+.gr-button-secondary {
+    background: rgba(255,255,255,.04) !important;
+    border: 1px solid rgba(255,255,255,.12) !important;
+    color: #E2E8F0 !important;
+}
+.gr-button-secondary:hover {
+    border-color: rgba(124,58,237,.5) !important;
+    background: rgba(124,58,237,.12) !important;
+}
+/* ---------- таблицы: тёмные, неоновые заголовки, зебра ---------- */
+.gr-dataframe {
+    background: #111827 !important;
+    border: 1px solid rgba(255,255,255,.1) !important;
+    border-radius: 12px !important;
+}
+.gr-dataframe table { background: transparent !important; }
+.gr-dataframe thead th {
+    background: rgba(124,58,237,.14) !important;
+    color: #06B6D4 !important; font-weight: 700 !important;
+    border-bottom: 1px solid rgba(255,255,255,.12) !important;
+}
+.gr-dataframe tbody tr:nth-child(even) { background: rgba(255,255,255,.03) !important; }
+.gr-dataframe tbody td {
+    color: #E2E8F0 !important; border: none !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+}
+/* ---------- заголовки и аккордеоны ---------- */
+.prose h1 {
+    background: linear-gradient(90deg, #A78BFA, #67E8F9);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent !important;
+}
+.prose h2, .prose h3, .prose h4 { color: #F8FAFC !important; }
+.gr-accordion, details {
+    border: 1px solid rgba(255,255,255,.1) !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,.02) !important;
+}
+.gr-block.gr-box { border-radius: 12px; }
+/* ---------- адаптив: на телефоне всё в одну колонку ---------- */
+@media (max-width: 900px) {
+    .admin-row { flex-direction: column !important; }
+    .admin-row > div { width: 100% !important; }
+}
+"""
+
+
 def _build_demo():
-    with gr.Blocks(title="Admin") as demo:
+    theme = gr.themes.Base(
+        primary_hue=gr.themes.colors.violet,
+        secondary_hue=gr.themes.colors.cyan,
+        neutral_hue=gr.themes.colors.slate,
+        font=["Inter", "system-ui", "sans-serif"],
+    ).set(
+        body_background_fill="#090B10",
+        body_background_fill_dark="#090B10",
+        body_text_color="#F8FAFC",
+        body_text_color_dark="#F8FAFC",
+        block_background_fill="rgba(255,255,255,0.03)",
+        block_background_fill_dark="rgba(255,255,255,0.03)",
+        block_border_color="rgba(255,255,255,0.1)",
+        block_border_width="1px",
+        block_title_text_color="#CBD5E1",
+        button_primary_background_fill="linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%)",
+        button_primary_background_fill_dark="linear-gradient(135deg, #7C3AED 0%, #06B6D4 100%)",
+        button_primary_text_color="#FFFFFF",
+        button_secondary_background_fill="rgba(255,255,255,0.04)",
+        button_secondary_background_fill_dark="rgba(255,255,255,0.04)",
+        button_secondary_text_color="#E2E8F0",
+        input_background_fill="rgba(255,255,255,0.03)",
+        input_background_fill_dark="rgba(255,255,255,0.03)",
+        input_border_color="rgba(255,255,255,0.1)",
+        input_border_width="1px",
+    )
+    with gr.Blocks(title="AI Keys Gateway — Admin", theme=theme, css=ADMIN_CSS) as demo:
+        gr.Markdown("# 🔐 AI Keys Gateway · Admin\n**Управление донорами, ключами и аналитикой шлюза.**")
+
         with gr.Tabs():
-            with gr.Tab("⚙️ Управление ключами"):
-                with gr.Column():
-                    gr.Markdown("### 1. Добавить донора")
-                    with gr.Row():
-                        src_url = gr.Textbox(label="Base URL (host, /v1 или /v1/chat/completions)")
-                        src_key = gr.Textbox(label="API-ключ", type="password")
-                        src_total = gr.Number(label="Баланс", value=1000000)
-                    with gr.Row():
-                        src_priority = gr.Number(label="Приоритет (выше = раньше)", value=0)
-                        src_models = gr.Textbox(label="Модели донора через запятую (пусто = все)", value="")
-                    src_add = gr.Button("➕ Добавить", variant="primary")
-                    src_msg = gr.Textbox(label="Статус", interactive=False)
-                    src_table = gr.Dataframe(headers=["#", "Метка", "Приоритет", "Модели", "Остаток / Всего"], interactive=False)
-                    with gr.Row():
-                        test_idx = gr.Number(label="Номер донора для теста", value=1)
-                        test_btn = gr.Button("🔍 Тест донора")
-                    test_msg = gr.Textbox(label="Результат теста", interactive=False)
-                    with gr.Accordion("ZeroGPU", open=False):
-                        gpu_probe_btn = gr.Button("🧪 Проверить ZeroGPU", visible=True)
-                        gpu_probe_msg = gr.Textbox(label="Результат", visible=True)
-                        gpu_probe_btn.click(gpu_probe, inputs=None, outputs=gpu_probe_msg)
-
-                with gr.Column():
-                    gr.Markdown("### 2. Нарезать ключи")
-                    with gr.Row():
-                        cut_idx = gr.Number(label="Номер донора", value=1)
-                        cut_pct = gr.Number(label="Доля, %", value=50)
-                        cut_parts = gr.Number(label="Частей", value=5)
-                        cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
-                    cut_btn = gr.Button("✂️ Нарезать", variant="primary")
-                    cut_msg = gr.Textbox(label="Статус", interactive=False)
-                    cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False)
-
-                with gr.Column():
-                    gr.Markdown("### 3. Все ключи")
-                    keys_btn = gr.Button("🔄 Обновить")
-                    keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус"], interactive=False)
+            with gr.Tab("🔑 Ключи"):
+                with gr.Row(elem_classes=["admin-row"]):
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### ➕ Добавить донора")
+                        src_url = gr.Textbox(label="Base URL (host, /v1 или /v1/chat/completions)",
+                                             placeholder="https://api.example.com/v1")
+                        src_key = gr.Textbox(label="API-ключ донора", type="password", placeholder="sk-...")
+                        with gr.Row():
+                            src_total = gr.Number(label="Баланс донора, токенов", value=1000000, precision=0)
+                            src_priority = gr.Number(label="Приоритет (выше = раньше)", value=0, precision=0)
+                        src_models = gr.Textbox(label="Модели донора через запятую (пусто = все)",
+                                                placeholder="gpt-4o, claude-3.5-sonnet")
+                        src_add = gr.Button("➕ Добавить донора", variant="primary")
+                        src_msg = gr.Textbox(label="Статус", interactive=False)
+                        src_table = gr.Dataframe(headers=["#", "Метка", "Приоритет", "Модели", "Остаток / Всего"],
+                                                 interactive=False)
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### ✂️ Нарезать ключи")
+                        with gr.Row():
+                            cut_idx = gr.Number(label="Номер донора", value=1, precision=0)
+                            cut_pct = gr.Number(label="Доля донора, %", value=50, precision=0)
+                        with gr.Row():
+                            cut_parts = gr.Number(label="Сколько ключей", value=5, precision=0)
+                            cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
+                        cut_btn = gr.Button("✂️ Нарезать ключи", variant="primary")
+                        cut_msg = gr.Textbox(label="Статус", interactive=False)
+                        cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False,
+                                               show_copy_button=True)
+                    with gr.Column(elem_classes=["admin-card"]):
+                        gr.Markdown("#### 🔍 Тест донора")
+                        test_idx = gr.Number(label="Номер донора для теста", value=1, precision=0)
+                        test_btn = gr.Button("🔍 Проверить донора", variant="primary")
+                        test_msg = gr.Textbox(label="Результат теста", interactive=False)
+                        with gr.Accordion("🧪 ZeroGPU", open=False):
+                            gpu_probe_btn = gr.Button("🧪 Проверить ZeroGPU", visible=True)
+                            gpu_probe_msg = gr.Textbox(label="Результат", visible=True)
+                            gpu_probe_btn.click(gpu_probe, inputs=None, outputs=gpu_probe_msg)
+                gr.Markdown("#### 🗂 Все ключи")
+                keys_btn = gr.Button("🔄 Обновить список ключей")
+                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус"],
+                                          interactive=False, show_copy_button=True)
 
             with gr.Tab("🎟 Промокоды"):
-                gr.Markdown("Генерация одноразовых промокодов. Клиент активирует код на сайте в Личном кабинете — токены добавляются к лимиту ключа.")
-                with gr.Row():
-                    promo_amount = gr.Number(label="Номинал, токенов", value=100000)
-                    promo_parts = gr.Number(label="Сколько кодов", value=1)
-                    promo_btn = gr.Button("🎟 Сгенерировать", variant="primary")
-                promo_msg = gr.Textbox(label="Статус", interactive=False)
-                promos_btn = gr.Button("🔄 Обновить список")
-                promos_table = gr.Dataframe(headers=["Код", "Номинал", "Активирован", "Создан"], interactive=False)
+                with gr.Column(elem_classes=["admin-card"]):
+                    gr.Markdown("Одноразовые промокоды. Клиент активирует код на сайте в Личном кабинете — "
+                                "токены добавляются к лимиту ключа.")
+                    with gr.Row():
+                        promo_amount = gr.Number(label="Номинал, токенов", value=100000, precision=0)
+                        promo_parts = gr.Number(label="Сколько кодов", value=1, precision=0)
+                    promo_btn = gr.Button("🎟 Сгенерировать промокоды", variant="primary")
+                    promo_msg = gr.Textbox(label="Статус", interactive=False)
+                    promos_btn = gr.Button("🔄 Обновить список")
+                    promos_table = gr.Dataframe(headers=["Код", "Номинал", "Активирован", "Создан"],
+                                                interactive=False, show_copy_button=True)
 
-            with gr.Tab("📊 Аналитика"):
-                stats_btn = gr.Button("🔄 Обновить статистику за 24 часа")
+            with gr.Tab("📈 Аналитика"):
+                earnings_md = gr.Markdown("Загружается…")
+                plot = gr.LinePlot(value=None, x="hour", y="tokens",
+                                   x_title="Час (UTC)", y_title="Токены",
+                                   title="📈 Расход токенов за 24 часа", height=320)
+                stats_btn = gr.Button("🔄 Обновить аналитику", variant="primary")
                 stats_table = gr.Dataframe(headers=["Час (UTC)", "Токены", "Доход, ₽"], interactive=False)
-                log_btn = gr.Button("📜 Последние 50 запросов")
-                log_table = gr.Dataframe(headers=["Время (UTC)", "Ключ", "Модель", "Вход", "Выход", "Списано", "Статус"], interactive=False)
+
+            with gr.Tab("🧾 Логи"):
+                gr.Markdown("Последние 50 запросов через шлюз: ключ, модель, токены, статус.")
+                log_btn = gr.Button("🔄 Обновить логи")
+                log_table = gr.Dataframe(headers=["Время (UTC)", "Ключ", "Модель", "Вход", "Выход", "Списано", "Статус"],
+                                         interactive=False)
 
             with gr.Tab("⬇ Экспорт"):
-                gr.Markdown("Выгрузка всех клиентов (ключей) в CSV.")
-                export_btn = gr.Button("⬇ Выгрузить клиентов в CSV", variant="primary")
-                export_file = gr.File(label="Файл CSV")
+                with gr.Column(elem_classes=["admin-card"]):
+                    gr.Markdown("Выгрузка всех клиентов (ключей) в CSV.")
+                    export_btn = gr.Button("⬇ Выгрузить клиентов в CSV", variant="primary")
+                    export_file = gr.File(label="Файл CSV")
 
+        demo.load(ui_analytics, inputs=None, outputs=[earnings_md, plot, stats_table])
         src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
         cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
         keys_btn.click(ui_all_keys, outputs=[keys_table])
         test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
         promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
         promos_btn.click(ui_promos_table, outputs=[promos_table])
-        stats_btn.click(ui_stats_24h, outputs=[stats_table])
+        stats_btn.click(ui_analytics, inputs=None, outputs=[earnings_md, plot, stats_table])
         log_btn.click(ui_request_log, outputs=[log_table])
         export_btn.click(ui_export_csv, outputs=[export_file])
         return demo
