@@ -1,0 +1,45 @@
+name: Auto-merge PRs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge tagged PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BOT_AUTHORS: ${{ vars.AUTO_MERGE_BOT_AUTHORS }}
+        run: |
+          TAGGED=false
+          if echo "$PR_TITLE" | grep -qi '\[auto-merge\]'; then
+            TAGGED=true
+          fi
+          BOT_MATCH=false
+          if [ -n "$BOT_AUTHORS" ]; then
+            IFS=',' read -ra ALLOWED <<< "$BOT_AUTHORS"
+            for a in "${ALLOWED[@]}"; do
+              if [ "$(echo "$a" | xargs)" = "$PR_AUTHOR" ]; then
+                BOT_MATCH=true
+              fi
+            done
+          fi
+          if [ "$TAGGED" = true ] || [ "$BOT_MATCH" = true ]; then
+            echo "Auto-merge condition met (tag=$TAGGED, bot_author=$BOT_MATCH) — merging PR #$PR_NUMBER"
+            gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge \
+              || {
+                echo "Not mergeable yet — enabling GitHub auto-merge"
+                gh pr merge "$PR_NUMBER" --repo "${{ github.repository }}" --merge --auto || true
+              }
+          else
+            echo "No [auto-merge] tag in title and author is not in AUTO_MERGE_BOT_AUTHORS — skipping"
+          fi
