@@ -5,6 +5,7 @@ import json
 import time
 import uuid
 import hashlib
+import html as _html
 import secrets
 import threading
 from typing import Optional, List, Dict, Any
@@ -577,6 +578,43 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 # ---------- GRADIO UI LOGIC ----------
+_GrSuccess = getattr(gr, "Success", gr.Info)
+
+def _toast(fn):
+    def wrapper(*args, **kwargs):
+        result = fn(*args, **kwargs)
+        results = list(result) if isinstance(result, (list, tuple)) else [result]
+        for r in results:
+            yield r
+        text = str(results[0] or "").strip()
+        if not text:
+            return
+        clean = text.replace("✅", "").replace("❌", "").replace("⚠️", "").strip()
+        if "❌" in text or "недоступ" in text.lower() or "ошиб" in text.lower():
+            raise gr.Error(clean)
+        if "⚠️" in text:
+            raise gr.Warning(clean)
+        raise _GrSuccess(clean)
+    return wrapper
+
+def ui_db_status() -> str:
+    if supabase is None:
+        return ('<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;'
+                'background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#FBBF24;'
+                'font-size:14px;font-weight:600;">🟡 Статус БД: локальный файл keys_db.json '
+                '(SUPABASE_URL / SUPABASE_KEY не заданы)</div>')
+    try:
+        supabase.table("gateway_data").select("data").eq("id", 1).limit(1).execute()
+        return ('<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;'
+                'background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);color:#34D399;'
+                'font-size:14px;font-weight:600;">🟢 Статус БД: Подключено (Supabase)</div>')
+    except Exception as e:
+        msg = _html.escape(f"{type(e).__name__}: {e}")[:220]
+        return ('<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;'
+                'background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);color:#F87171;'
+                'font-size:14px;font-weight:600;">🔴 Статус БД: Ошибка — ' + msg + '</div>')
+
+@_toast
 def ui_add_source(base_url: str, api_key: str, total_tokens: float, priority: float, allowed_models: str):
     if not base_url or not api_key: return "❌ Заполните все поля."
     err = validate_base_url(base_url)
@@ -605,19 +643,20 @@ def ui_sources_table():
     d = load_data()
     return [[i, s["label"], int(s.get("priority", 0)), (s.get("allowed_models") or "все") or "все", f"{source_remaining(s)} / {s['total_tokens']}"] for i, s in enumerate(d["sources"], 1)]
 
+@_toast
 def ui_cut(source_index: float, percent: float, parts: float, model: str):
     d = load_data()
     try:
         idx, pct, cnt = int(source_index) - 1, float(percent), int(parts)
-    except Exception: return "❌ Проверьте числа.", []
-    if idx < 0 or idx >= len(d["sources"]): return "❌ Неверный номер.", []
+    except Exception: return "❌ Проверьте числа.", "", []
+    if idx < 0 or idx >= len(d["sources"]): return "❌ Неверный номер.", "", []
     src = d["sources"][idx]
     rem = source_remaining(src)
-    if rem <= 0: return "❌ Нет токенов.", []
+    if rem <= 0: return "❌ Нет токенов.", "", []
     slice_total = int(rem * pct / 100.0)
-    if slice_total < cnt: return "❌ Доля мала.", []
+    if slice_total < cnt: return "❌ Доля мала.", "", []
     per = slice_total // cnt
-    if per <= 0: return "❌ Доля слишком мала для такого числа частей.", []
+    if per <= 0: return "❌ Доля слишком мала для такого числа частей.", "", []
     src["allocated_tokens"] = int(src.get("allocated_tokens", 0)) + per * cnt
     model_val = (model or "all").strip() or "all"
     created = []
@@ -632,14 +671,15 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
     stored = {k["key"] for k in load_data()["subkeys"]}
     missing = [c for c in created if c[0] not in stored]
     if missing:
-        return f"⚠️ Создано {cnt} ключей, но {len(missing)} из них не найдено в базе после сохранения — проверьте Supabase.", created
-    return f"✅ Создано {cnt} ключей по {per} токенов (сохранение в БД проверено).", created
+        return f"⚠️ Создано {cnt} ключей, но {len(missing)} из них не найдено в базе после сохранения — проверьте Supabase.", created, (created[-1][0] if created else "")
+    return f"✅ Создано {cnt} ключей по {per} токенов (сохранение в БД проверено).", created, (created[-1][0] if created else "")
 
 def ui_all_keys():
     d = load_data()
     blocked = lambda k: "⛔" if subkey_blocked(k) > 0 else ""
     return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", ("✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔") + blocked(k)] for k in d["subkeys"]]
 
+@_toast
 def ui_test_source(index: float) -> str:
     d = load_data()
     try:
@@ -658,6 +698,7 @@ def ui_test_source(index: float) -> str:
     except Exception as e:
         return f"❌ {s['label']}: {e}"
 
+@_toast
 def ui_promo_gen(amount: float, parts: float):
     try:
         amt, cnt = int(amount), int(parts)
@@ -889,6 +930,8 @@ def _build_demo():
         with gr.Tabs():
             with gr.Tab("🔑 Ключи"):
                 with gr.Row(elem_classes=["admin-row"]):
+                    db_badge = gr.HTML(value=ui_db_status())
+                    db_check = gr.Button("🔄 Проверить БД", scale=0)
                     with gr.Column(elem_classes=["admin-card"]):
                         gr.Markdown("#### ➕ Добавить донора")
                         src_url = gr.Textbox(label="Base URL (host, /v1 или /v1/chat/completions)",
@@ -913,6 +956,8 @@ def _build_demo():
                             cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
                         cut_btn = gr.Button("✂️ Нарезать ключи", variant="primary")
                         cut_msg = gr.Textbox(label="Статус", interactive=False)
+                        last_key = gr.Textbox(label="🔑 Последний нарезанный ключ", type="password",
+                                              interactive=False, show_copy_button=True, placeholder="—")
                         cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False,
                                                show_copy_button=True)
                     with gr.Column(elem_classes=["admin-card"]):
@@ -925,9 +970,12 @@ def _build_demo():
                             gpu_probe_msg = gr.Textbox(label="Результат", visible=True)
                             gpu_probe_btn.click(gpu_probe, inputs=None, outputs=gpu_probe_msg)
                 gr.Markdown("#### 🗂 Все ключи")
-                keys_btn = gr.Button("🔄 Обновить список ключей")
+                with gr.Row():
+                    keys_btn = gr.Button("🔄 Обновить данные")
+                    keys_csv_btn = gr.Button("⬇ Скачать CSV", variant="primary")
                 keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус"],
                                           interactive=False, show_copy_button=True)
+                keys_csv_file = gr.File(label="Файл CSV", visible=False)
 
             with gr.Tab("🎟 Промокоды"):
                 with gr.Column(elem_classes=["admin-card"]):
@@ -963,9 +1011,12 @@ def _build_demo():
                     export_file = gr.File(label="Файл CSV")
 
         demo.load(ui_analytics, inputs=None, outputs=[earnings_md, plot, stats_table])
+        demo.load(ui_db_status, inputs=None, outputs=[db_badge])
+        db_check.click(ui_db_status, inputs=None, outputs=[db_badge])
         src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
-        cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
+        cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out, last_key])
         keys_btn.click(ui_all_keys, outputs=[keys_table])
+        keys_csv_btn.click(ui_export_csv, inputs=None, outputs=[keys_csv_file])
         test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
         promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
         promos_btn.click(ui_promos_table, outputs=[promos_table])
