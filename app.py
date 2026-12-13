@@ -658,6 +658,9 @@ def ui_donor_options():
     return [f"{i} · {s['label']} · остаток {max(int(source_remaining(s)), 0)}"
             for i, s in enumerate(d["sources"], 1)]
 
+def ui_cut_donor_options():
+    return ["♻️ Все доноры (балансировка)"] + ui_donor_options()
+
 def ui_donor_number(option: str) -> float:
     try:
         return float(int(str(option).split("·")[0].strip()))
@@ -665,11 +668,36 @@ def ui_donor_number(option: str) -> float:
         return 0.0
 
 @_toast
-def ui_cut(source_index: float, percent: float, parts: float, model: str):
+def ui_cut(source_sel: str, percent: float, parts: float, model: str, univ_limit: float):
     d = load_data()
     try:
-        idx, pct, cnt = int(source_index) - 1, float(percent), int(parts)
+        idx, pct, cnt = int(ui_donor_number(source_sel)) - 1, float(percent), int(parts)
     except Exception: return "❌ Проверьте числа.", "", []
+    if idx == -1:
+        try:
+            ulim = int(univ_limit)
+        except Exception: return "❌ Проверьте числа.", "", []
+        if ulim <= 0 or cnt <= 0 or cnt > 500:
+            return "❌ Укажите лимит ключа (>0) и число ключей (1–500).", "", []
+        pool_rem = sum(source_remaining(s) for s in d["sources"])
+        if pool_rem < ulim * cnt:
+            return f"❌ Суммарный остаток доноров ({pool_rem}) меньше, чем требуется ({ulim * cnt}).", "", []
+        model_val = (model or "all").strip() or "all"
+        created = []
+        for _ in range(cnt):
+            key = gen_key()
+            d["subkeys"].append({
+                "key": key, "source_id": None, "model": model_val,
+                "limit": ulim, "used": 0, "created": datetime.now(timezone.utc).isoformat(), "active": True,
+            })
+            created.append([key, ulim, "🌐 " + model_val])
+        save_data(d)
+        stored = {k["key"] for k in load_data()["subkeys"]}
+        missing = [c for c in created if c[0] not in stored]
+        if missing:
+            return f"⚠️ Создано {cnt} универсальных ключей, но {len(missing)} не найдено в базе — проверьте Supabase.", created, (created[-1][0] if created else "")
+        return (f"✅ Создано {cnt} универсальных ключей 🌐 по {ulim} токенов — балансировщик сам выберет донора "
+                f"при каждом запросе (сейчас в пуле {pool_rem} токенов)."), created, (created[-1][0] if created else "")
     if idx < 0 or idx >= len(d["sources"]): return "❌ Неверный номер.", "", []
     src = d["sources"][idx]
     rem = source_remaining(src)
@@ -704,7 +732,8 @@ def ui_all_keys():
         status = "✅" if k.get("active", True) and rem > 0 else "⛔"
         status += "⛔" if subkey_blocked(k) > 0 else ""
         created = str(k.get("created", ""))[:16].replace("T", " ")
-        rows.append([k["key"], k.get("model", "all"), f"{rem} / {lim}", status, created])
+        ktype = "🌐" if not k.get("source_id") else "📦"
+        rows.append([k["key"], k.get("model", "all"), f"{rem} / {lim}", status, ktype, created])
     return rows
 
 @_toast
@@ -901,7 +930,7 @@ def ui_admin_info() -> str:
             'border:1px solid rgba(255,255,255,.1);font-size:13.5px;color:#CBD5E1;">' + pwd + '</div>')
 
 def ui_refresh_donor_views():
-    return ui_sources_table(), gr.update(choices=ui_donor_options())
+    return ui_sources_table(), gr.update(choices=ui_cut_donor_options())
 
 
 def ui_earnings():
@@ -1073,7 +1102,7 @@ def _build_demo():
         input_border_width="1px",
     )
     model_choices = ["all"] + sorted(MODEL_COEFFICIENTS.keys())
-    donor_opts = ui_donor_options()
+    donor_opts = ["♻️ Все доноры (балансировка)"] + ui_donor_options()
     with gr.Blocks(title="AI Keys Gateway — Admin", theme=theme, css=ADMIN_CSS) as demo:
         gr.Markdown("# 🔐 AI Keys Gateway · Admin\n**Управление донорами, ключами и аналитикой шлюза.**")
         gr.HTML('<div style="display:inline-flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;'
@@ -1088,10 +1117,13 @@ def _build_demo():
                         gr.Markdown("#### ✂️ Нарезать ключи")
                         cut_donor = gr.Dropdown(choices=donor_opts, value=(donor_opts[0] if donor_opts else None),
                                                 allow_custom_value=False, label="Донор",
-                                                info="Список обновляется сам после добавления донора")
+                                                info="♻️ — ключ без привязки: балансировщик сам выберет донора с наибольшим запасом")
                         with gr.Row():
-                            cut_pct = gr.Number(label="Доля донора, %", value=50, precision=0)
+                            cut_pct = gr.Number(label="Доля донора, %", value=50, precision=0,
+                                                info="Только для привязки к конкретному донору")
                             cut_parts = gr.Number(label="Сколько ключей", value=5, precision=0)
+                        univ_limit = gr.Number(label="Лимит одного ключа (для ♻️ универсальных)", value=100000,
+                                               precision=0)
                         cut_model = gr.Dropdown(choices=model_choices, value="all", allow_custom_value=True,
                                                 label="Модель", info="all — любая модель донора")
                         cut_btn = gr.Button("✂️ Нарезать ключи", variant="primary")
@@ -1123,7 +1155,7 @@ def _build_demo():
                 with gr.Row():
                     keys_btn = gr.Button("🔄 Обновить данные")
                     keys_csv_btn = gr.Button("⬇ Скачать CSV", variant="primary")
-                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус", "Создан"],
+                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус", "Тип", "Создан"],
                                           interactive=False, show_copy_button=True)
                 keys_csv_file = gr.File(label="Файл CSV", visible=False)
 
@@ -1213,12 +1245,11 @@ def _build_demo():
         demo.load(ui_all_keys, inputs=None, outputs=[keys_table])
         demo.load(ui_sources_table, inputs=None, outputs=[src_table])
         demo.load(ui_logs_table, inputs=None, outputs=[log_table])
-        demo.load(ui_donor_options, inputs=None, outputs=[cut_donor])
+        demo.load(ui_cut_donor_options, inputs=None, outputs=[cut_donor])
         db_check.click(ui_db_status, inputs=None, outputs=[db_badge])
         src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models],
                       outputs=[src_msg]).then(ui_refresh_donor_views, inputs=None, outputs=[src_table, cut_donor])
-        cut_btn.click(lambda sel, pct, parts, model: ui_cut(ui_donor_number(sel), pct, parts, model),
-                      inputs=[cut_donor, cut_pct, cut_parts, cut_model],
+        cut_btn.click(ui_cut, inputs=[cut_donor, cut_pct, cut_parts, cut_model, univ_limit],
                       outputs=[cut_msg, cut_out, last_key]).then(ui_all_keys, inputs=None, outputs=[keys_table])
         q1.click(lambda: ui_promo_gen(1000000, 1), inputs=None, outputs=[quick_msg, promos_table])
         q5.click(lambda: ui_promo_gen(5000000, 1), inputs=None, outputs=[quick_msg, promos_table])
