@@ -787,16 +787,16 @@ def _build_demo():
                 export_btn = gr.Button("⬇ Выгрузить клиентов в CSV", variant="primary")
                 export_file = gr.File(label="Файл CSV")
 
-    src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
-    cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
-    keys_btn.click(ui_all_keys, outputs=[keys_table])
-    test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
-    promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
-    promos_btn.click(ui_promos_table, outputs=[promos_table])
-    stats_btn.click(ui_stats_24h, outputs=[stats_table])
-    log_btn.click(ui_request_log, outputs=[log_table])
-    export_btn.click(ui_export_csv, outputs=[export_file])
-    return demo
+        src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
+        cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
+        keys_btn.click(ui_all_keys, outputs=[keys_table])
+        test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
+        promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
+        promos_btn.click(ui_promos_table, outputs=[promos_table])
+        stats_btn.click(ui_stats_24h, outputs=[stats_table])
+        log_btn.click(ui_request_log, outputs=[log_table])
+        export_btn.click(ui_export_csv, outputs=[export_file])
+        return demo
 
 try:
     demo = _build_demo()
