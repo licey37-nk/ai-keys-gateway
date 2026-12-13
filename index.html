@@ -1706,7 +1706,7 @@
 
       var soundBtn = $("sound-toggle");
       if (soundBtn) {
-        soundOn = localStorage.getItem("aikeys_sound") === "1" ? true : (localStorage.getItem("aikeys_sound") === null ? !!SOUND_DEFAULT : false);
+        try { soundOn = localStorage.getItem("aikeys_sound") === "1" ? true : (localStorage.getItem("aikeys_sound") === null ? !!SOUND_DEFAULT : false); } catch (e) {}
         applySoundBtn();
         soundBtn.addEventListener("click", function () {
           soundOn = !soundOn;
@@ -2027,7 +2027,7 @@
         $("key-input").classList.add("input-loading");
         $("balance-skeleton").classList.remove("hidden");
         $("balance-grid").classList.add("hidden");
-        fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET", headers: { "Accept": "application/json" } }, 15000)
+        fetchT(API_BASE + "/api/check?key=" + encodeURIComponent(key), { method: "GET", headers: { "Accept": "application/json" } }, 20000)
           .then(function (res) {
             if (res.status === 200) {
               return res.json().then(function (data) {
@@ -2042,8 +2042,8 @@
               shakeResult();
               $("result").classList.add("flash-red");
               setTimeout(function () { $("result").classList.remove("flash-red"); }, 950);
-              showMessage("error", "Ключ недействителен или заблокирован");
-              addCheck(key, false, "401 невалид");
+              showMessage("error", "Ключ не найден в базе данных");
+              addCheck(key, false, "401 не найден");
               playErrSound();
               console.error("Gateway check failed: 401/403");
               return undefined;
@@ -2051,7 +2051,7 @@
             if (res.status === 429 || res.status === 402) {
               clearResult();
               shakeResult();
-              showMessage("warn", "Лимит токенов исчерпан. Обратитесь к администратору");
+              showMessage("warn", "Лимит исчерпан. Пополните баланс");
               addCheck(key, false, res.status + " лимит");
               playErrSound();
               return undefined;
@@ -2063,7 +2063,7 @@
                 checkKey._retried = true;
                 setTimeout(function () {
                   if ($("key-input").value.trim() === key) checkKey();
-                }, 5000);
+                }, 3000);
               }
               return undefined;
             }
@@ -2074,18 +2074,18 @@
           .catch(function (err) {
             console.error("checkKey network error:", err);
             var isAbort = err && err.name === "AbortError";
-            var isFetchFail = err && err.message && err.message.indexOf("Failed to fetch") !== -1;
+            var isFetchFail = err && err.name === "TypeError";
             if (isAbort) {
               showMessage("warn", MSG_WAKE, function () { checkKey(); });
               addCheck(key, false, "таймаут");
             } else if (isFetchFail) {
-              showMessage("warn", "Сервер шлюза недоступен (просыпается или перезапускается). Повтор через 5 секунд...", function () { checkKey(); });
+              showMessage("warn", "Сервер шлюза недоступен (просыпается или перезапускается). Повтор через 3 секунды...", function () { checkKey(); });
               addCheck(key, false, "сервер недоступен");
               if (!checkKey._retried) {
                 checkKey._retried = true;
                 setTimeout(function () {
                   if ($("key-input").value.trim() === key) checkKey();
-                }, 5000);
+                }, 3000);
               }
             } else {
               showMessage("error", "Ошибка сети. Проверьте подключение", function () { checkKey(); });
@@ -2306,8 +2306,9 @@
               });
             }
             var msg;
-            if (res.status === 401 || res.status === 403) msg = "401 — ключ недействителен или заблокирован.";
-            else if (res.status === 402) msg = "Лимит токенов исчерпан. Пополните баланс.";
+            if (res.status === 401) msg = "401 — ключ недействителен или заблокирован.";
+            else if (res.status === 403) msg = "403 — эта модель не разрешена для вашего ключа. Разрешённая модель указана в Личном кабинете.";
+            else if (res.status === 402) msg = "Лимит исчерпан. Пополните баланс.";
             else if (res.status === 429) msg = "429 — лимит токенов исчерпан. Обратитесь к администратору.";
             else if (res.status === 502 || res.status === 503) msg = "502/503 — " + MSG_WAKE.toLowerCase();
             else if (res.status === 405) msg = "405 — шлюз перезапускается или временно недоступен. Подождите минуту и попробуйте снова.";
