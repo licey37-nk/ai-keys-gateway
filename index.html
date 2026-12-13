@@ -949,6 +949,16 @@
           </button>
         </div>
 
+        <!-- Активация промокода -->
+        <div class="mt-3 flex flex-col gap-2 sm:flex-row">
+          <input id="promo-code" spellcheck="false" autocomplete="off" placeholder="PROMO-XXXXXXXX"
+                 class="input font-mono-g w-full flex-1 rounded-xl px-4 py-2.5 text-xs uppercase text-white placeholder:normal-case placeholder:text-gray-600" />
+          <button id="promo-redeem-btn" type="button"
+                  class="btn btn-ghost flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[13px] font-medium text-gray-300 sm:min-w-[190px]">
+            🎟 Активировать промокод
+          </button>
+        </div>
+
         <!-- QR-код Base URL -->
         <div class="mt-3 flex items-center gap-3">
           <img id="qr-img" alt="QR-код Base URL" loading="lazy"
@@ -2956,6 +2966,32 @@
           navigator.clipboard.readText().then(function (txt) {
             if (txt) { $("key-input").value = txt.trim(); showToast("Ключ вставлен", true); }
           }, function () { showToast("Не удалось прочитать буфер", false); });
+        });
+
+        $("promo-redeem-btn").addEventListener("click", function () {
+          var btn = this;
+          var key = $("key-input").value.trim();
+          var code = $("promo-code").value.trim().toUpperCase();
+          if (!key.startsWith(KEY_PREFIX) || key.length < 20) { showToast("Сначала введите API-ключ", false); return; }
+          if (!code) { showToast("Введите промокод", false); return; }
+          btn.disabled = true;
+          fetchT(API_BASE + "/api/redeem", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: key, code: code })
+          }, CHECK_TIMEOUT_MS)
+            .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+              if (res.ok && res.j && res.j.status === "ok") {
+                showToast("+" + fmt(res.j.added) + " токенов активировано!", true);
+                $("promo-code").value = "";
+                if ($("key-input").value.trim() === key) checkKey();
+              } else {
+                showToast((res.j && res.j.detail) ? res.j.detail : "Не удалось активировать промокод", false);
+              }
+            })
+            .catch(function () { showToast("Сервер недоступен, попробуйте позже", false); })
+            .finally(function () { btn.disabled = false; });
         });
 
         document.querySelectorAll(".tab-btn").forEach(function (b) {

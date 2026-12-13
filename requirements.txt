@@ -1,4 +1,4 @@
+gradio==5.50.1
+spaces==0.53.0
 httpx
-gradio
-spaces
 supabase

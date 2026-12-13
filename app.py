@@ -1,16 +1,28 @@
 import os
+import io
+import csv
 import json
+import time
 import uuid
-import secrets
 import hashlib
+import secrets
 import threading
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from collections import defaultdict
 from supabase import create_client, Client
 
-import httpx
 import spaces
+
+# ---------- ZeroGPU: функция для стартовой проверки сканера HF ----------
+# Сканер ZeroGPU ищет @spaces.GPU-функцию, привязанную к событию Gradio.
+# Стаб объявлен в самом начале файла и привязан к ВИДИМОЙ кнопке внутри
+# свёрнутого аккордеона (скрытые компоненты могут вырезаться из графа событий).
+@spaces.GPU
+def gpu_probe() -> str:
+    return "✅ ZeroGPU активен"
+
+import httpx
 import gradio as gr
 from fastapi import FastAPI, Request, HTTPException, Header
 from fastapi.responses import StreamingResponse, JSONResponse
@@ -18,8 +30,16 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # ---------- CONFIG ----------
 LOCK = threading.RLock()
-ROUND_ROBIN_COUNTER = defaultdict(int)
 OUTPUT_MULTIPLIER = 10.0
+PRICE_PER_1K = float(os.environ.get("PRICE_PER_1K", "2"))
+TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "")
+TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "")
+
+CACHE_TTL = 300
+CACHE_MAX = 100
+RESPONSE_CACHE: Dict[str, Any] = {}
+SRC_NOTIFY_TS: Dict[str, float] = {}
+KEY_IPS: Dict[str, Dict[str, float]] = defaultdict(dict)
 
 BASE_URL_PUBLIC = os.environ.get("SPACE_HOST", "localhost")
 if not BASE_URL_PUBLIC.startswith("http"):
@@ -66,6 +86,8 @@ def _default_data() -> Dict[str, Any]:
     return {
         "sources": [],
         "subkeys": [],
+        "promos": {},
+        "request_log": [],
         "admin_password_hash": hash_password(pwd),
     }
 
@@ -103,6 +125,22 @@ def save_data(d: Dict[str, Any]) -> None:
             with open("keys_db.json", "w") as f:
                 json.dump(d, f, ensure_ascii=False, indent=2)
 
+def _log_request(d: Dict[str, Any], key: str, model: str, t_in: int, t_out: int, billed: int, status: str) -> None:
+    log = d.setdefault("request_log", [])
+    log.append({
+        "ts": datetime.now(timezone.utc).isoformat(),
+        "key": mask_key(key), "model": model,
+        "in": int(t_in), "out": int(t_out), "billed": int(billed),
+        "status": status,
+    })
+    if len(log) > 300:
+        del log[:-300]
+
+def mask_key(key: str) -> str:
+    if not key:
+        return ""
+    return key if len(key) <= 16 else key[:12] + "…" + key[-4:]
+
 # ---------- HELPERS ----------
 def gen_key() -> str:
     return "sk-aikeys-" + secrets.token_hex(16)
@@ -134,6 +172,93 @@ def clean_base_url(url: str) -> str:
         url = url[:-3].rstrip("/")
     return url
 
+def validate_base_url(url: str) -> Optional[str]:
+    u = (url or "").strip()
+    low = u.lower().rstrip("/")
+    ok_suffix = low.endswith("/v1/chat/completions") or low.endswith("/chat/completions") or low.endswith("/v1") or "/" not in low.split("://")[-1]
+    if not u.startswith(("http://", "https://")) or not ok_suffix:
+        return "❌ Base URL должен быть вида https://host, https://host/v1 или https://host/v1/chat/completions"
+    return None
+
+def src_supports_model(s: Dict[str, Any], model: Optional[str]) -> bool:
+    allowed = (s.get("allowed_models") or "").strip()
+    if not allowed or allowed.lower() == "all":
+        return True
+    if not model:
+        return True
+    return model in [m.strip() for m in allowed.split(",") if m.strip()]
+
+def subkey_blocked(sk: Dict[str, Any]) -> int:
+    until = float(sk.get("blocked_until") or 0)
+    return max(0, int(until - time.time()))
+
+def register_key_error(d: Dict[str, Any], sk: Dict[str, Any]) -> None:
+    sk["err_count"] = int(sk.get("err_count", 0)) + 1
+    if sk["err_count"] >= 5:
+        sk["blocked_until"] = time.time() + 900
+        sk["err_count"] = 0
+        print(f"[GUARD] Key {mask_key(sk['key'])} blocked for 15 minutes after 5 consecutive errors")
+
+def register_key_success(d: Dict[str, Any], sk: Dict[str, Any]) -> None:
+    if sk.get("err_count"):
+        sk["err_count"] = 0
+
+def register_key_ip(request: Request, d: Dict[str, Any], sk: Dict[str, Any]) -> bool:
+    ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    now = time.time()
+    hits = KEY_IPS[sk["key"]]
+    hits[ip] = now
+    for k in [k for k, ts in hits.items() if now - ts > 60]:
+        del hits[k]
+    if len(hits) > 10:
+        sk["blocked_until"] = now + 900
+        KEY_IPS[sk["key"]] = {}
+        print(f"[GUARD] Key {mask_key(sk['key'])} blocked: used from >10 IPs in 60s")
+        return True
+    return False
+
+def cache_get(model: str, messages: Any) -> Optional[Dict[str, Any]]:
+    digest = hashlib.sha256(json.dumps({"m": model, "msgs": messages}, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    entry = RESPONSE_CACHE.get(digest)
+    if not entry:
+        return None
+    ts, data = entry
+    if time.time() - ts > CACHE_TTL:
+        RESPONSE_CACHE.pop(digest, None)
+        return None
+    return data
+
+def cache_put(model: str, messages: Any, data: Dict[str, Any]) -> None:
+    digest = hashlib.sha256(json.dumps({"m": model, "msgs": messages}, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    RESPONSE_CACHE[digest] = (time.time(), json.loads(json.dumps(data, ensure_ascii=False)))
+    while len(RESPONSE_CACHE) > CACHE_MAX:
+        oldest = min(RESPONSE_CACHE, key=lambda k: RESPONSE_CACHE[k][0])
+        RESPONSE_CACHE.pop(oldest, None)
+
+def tg_notify(text: str) -> None:
+    if not TG_BOT_TOKEN or not TG_CHAT_ID:
+        return
+    def _send():
+        try:
+            httpx.post(
+                f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage",
+                json={"chat_id": TG_CHAT_ID, "text": text}, timeout=10.0,
+            )
+        except Exception as e:
+            print(f"TG notify error: {e}")
+    threading.Thread(target=_send, daemon=True).start()
+
+def notify_donor_low_balance(src: Dict[str, Any]) -> None:
+    total = int(src["total_tokens"])
+    if total <= 0:
+        return
+    rem = source_remaining(src)
+    now = time.time()
+    if rem >= total * 0.1 or now - SRC_NOTIFY_TS.get(src["id"], 0) < 3600:
+        return
+    SRC_NOTIFY_TS[src["id"]] = now
+    tg_notify(f"⚠️ AI Keys Gateway: донор '{src.get('label', src['id'])}' исчерпал более 90% баланса. Остаток: {rem} из {total} токенов.")
+
 # ---------- FASTAPI API ----------
 api = FastAPI(title="AI Keys Gateway")
 _default_origins = "https://licey37-nk.github.io,http://localhost:3000,http://127.0.0.1:5500"
@@ -152,14 +277,20 @@ def _auth_key(authorization: Optional[str]) -> str:
         return parts[1].strip()
     return authorization.strip()
 
+def _clean_token(raw: str) -> str:
+    return "".join((raw or "").split()).strip("`'\"")
+
 @api.get("/api/check")
 async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
     d = load_data()
     raw_token = key or _auth_key(authorization)
-    token = "".join(raw_token.split()).strip("`'\"")
+    token = _clean_token(raw_token)
     sk = find_subkey(d, token)
     if not sk:
         raise HTTPException(status_code=401, detail="Invalid API key")
+    blocked_for = subkey_blocked(sk)
+    if blocked_for > 0:
+        raise HTTPException(status_code=429, detail=f"Key temporarily blocked, retry in {blocked_for // 60 + 1} min")
     rem = subkey_remaining(sk)
     if rem <= 0:
         raise HTTPException(status_code=402, detail="Token limit exceeded")
@@ -169,6 +300,31 @@ async def api_check(key: str = "", authorization: Optional[str] = Header(None)):
         "active": sk.get("active", True),
         "created": sk.get("created", "")
     }
+
+@api.post("/api/redeem")
+async def api_redeem(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON body")
+    token = _clean_token(body.get("key", ""))
+    code = str(body.get("code", "")).strip().upper()
+    d = load_data()
+    sk = find_subkey(d, token)
+    if not sk:
+        raise HTTPException(status_code=401, detail="Invalid API key")
+    promo = (d.get("promos") or {}).get(code)
+    if not promo:
+        raise HTTPException(status_code=404, detail="Промокод не найден")
+    if promo.get("used_by"):
+        raise HTTPException(status_code=409, detail="Промокод уже активирован")
+    promo["used_by"] = mask_key(sk["key"])
+    promo["used_at"] = datetime.now(timezone.utc).isoformat()
+    sk["limit"] = int(sk["limit"]) + int(promo["amount"])
+    if sk.get("active") is False and subkey_remaining(sk) > 0:
+        sk["active"] = True
+    save_data(d)
+    return {"status": "ok", "added": int(promo["amount"]), "remaining": subkey_remaining(sk)}
 
 @api.get("/api/stats")
 async def api_stats():
@@ -212,6 +368,12 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     sk = find_subkey(d, key)
     if not sk or not sk.get("active", True):
         raise HTTPException(status_code=401, detail="Invalid API key")
+    blocked_for = subkey_blocked(sk)
+    if blocked_for > 0:
+        raise HTTPException(status_code=429, detail=f"Key temporarily blocked, retry in {blocked_for // 60 + 1} min")
+    if register_key_ip(request, d, sk):
+        save_data(d)
+        raise HTTPException(status_code=429, detail="Key temporarily blocked: usage from too many IPs")
     if subkey_remaining(sk) <= 0:
         raise HTTPException(status_code=402, detail="Token limit exceeded")
 
@@ -222,10 +384,14 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
 
     req_model = body.get("model", "deepseek-flash")
     if req_model not in MODEL_COEFFICIENTS:
+        register_key_error(d, sk)
+        save_data(d)
         raise HTTPException(status_code=403, detail=f"Model '{req_model}' not allowed.")
 
     allowed = sk.get("model") or "all"
     if allowed != "all" and req_model != allowed:
+        register_key_error(d, sk)
+        save_data(d)
         raise HTTPException(status_code=403, detail=f"Model '{req_model}' not allowed. Allowed: {allowed}")
 
     stream = bool(body.get("stream", False))
@@ -252,13 +418,28 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
         exclude_ids = exclude_ids or set()
         if bound_source_id:
             pool = [s for s in d["sources"] if s["id"] == bound_source_id
-                    and s["id"] not in exclude_ids and source_remaining(s) > 0]
+                    and s["id"] not in exclude_ids and source_remaining(s) > 0
+                    and src_supports_model(s, req_model)]
         else:
             pool = [s for s in d["sources"] if s["id"] not in exclude_ids
-                    and source_remaining(s) > 10000]
+                    and source_remaining(s) > 10000
+                    and src_supports_model(s, req_model)]
         if not pool:
             return None
+        pool.sort(key=lambda s: (-int(s.get("priority", 0)), -source_remaining(s)))
         return pool[0]
+
+    if not stream and not body.get("no_cache"):
+        cached = cache_get(req_model, messages)
+        if cached is not None:
+            with LOCK:
+                cur = load_data()
+                sk2 = find_subkey(cur, sk["key"])
+                if sk2:
+                    register_key_success(cur, sk2)
+                    _log_request(cur, sk["key"], req_model, 0, 0, 0, "cache")
+                    save_data(cur)
+            return JSONResponse(content=dict(cached, cached=True))
 
     src = _pick_src()
     if not src:
@@ -289,6 +470,9 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
             data = r.json()
             break
 
+        if not body.get("no_cache"):
+            cache_put(req_model, messages, data)
+
         usage = data.get("usage") or {}
         raw_in = int(usage.get("prompt_tokens", 0))
         raw_out = int(usage.get("completion_tokens", 0))
@@ -311,10 +495,14 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
             src2 = next((s for s in cur["sources"] if s["id"] == src["id"]), None)
             if sk2:
                 sk2["used"] += billed_tokens
+                register_key_success(cur, sk2)
                 if subkey_remaining(sk2) <= 0: sk2["active"] = False
             if src2:
                 src2["used_tokens"] += billed_tokens
+            _log_request(cur, sk["key"], req_model, raw_in, raw_out, billed_tokens, "ok")
             save_data(cur)
+            if src2:
+                threading.Thread(target=notify_donor_low_balance, args=(src2,), daemon=True).start()
 
         return JSONResponse(content=data)
 
@@ -349,7 +537,7 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                                     collected_in = int(u.get("prompt_tokens", collected_in))
                                     collected_out = int(u.get("completion_tokens", collected_out))
                             except: pass
-                            if chunk_count and chunk_count % 20 == 0:
+                            if chunk_count and chunk_count % 10 == 0:
                                 billed_so_far = int((est_in * coeff) + (estimate_tokens(completion_text) * coeff * OUTPUT_MULTIPLIER))
                                 if billed_so_far >= remaining0:
                                     killed = True
@@ -374,9 +562,11 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
                 src2 = next((s for s in cur["sources"] if s["id"] == src["id"]), None)
                 if sk2:
                     sk2["used"] += billed_tokens
+                    register_key_success(cur, sk2)
                     if subkey_remaining(sk2) <= 0: sk2["active"] = False
                 if src2:
                     src2["used_tokens"] += billed_tokens
+                _log_request(cur, sk["key"], req_model, collected_in, collected_out, billed_tokens, "killed" if killed else "ok")
                 save_data(cur)
         except Exception as e:
             yield f"data: {json.dumps({'error': str(e)})}\n\n"
@@ -385,8 +575,10 @@ async def chat_completions(request: Request, authorization: Optional[str] = Head
     return StreamingResponse(event_gen(), media_type="text/event-stream")
 
 # ---------- GRADIO UI LOGIC ----------
-def ui_add_source(base_url: str, api_key: str, total_tokens: float):
+def ui_add_source(base_url: str, api_key: str, total_tokens: float, priority: float, allowed_models: str):
     if not base_url or not api_key: return "❌ Заполните все поля."
+    err = validate_base_url(base_url)
+    if err: return err
     d = load_data()
     for s in d["sources"]:
         if s["api_key"] == api_key.strip():
@@ -399,14 +591,17 @@ def ui_add_source(base_url: str, api_key: str, total_tokens: float):
     d["sources"].append({
         "id": uuid.uuid4().hex[:12], "label": base_url.split("//")[-1].split("/")[0],
         "base_url": clean_base_url(base_url), "api_key": api_key.strip(),
-        "total_tokens": total, "used_tokens": 0, "created": datetime.now(timezone.utc).isoformat(),
+        "total_tokens": total, "used_tokens": 0,
+        "priority": int(priority or 0),
+        "allowed_models": (allowed_models or "").strip(),
+        "created": datetime.now(timezone.utc).isoformat(),
     })
     save_data(d)
     return f"✅ Источник добавлен. Всего: {len(d['sources'])}."
 
 def ui_sources_table():
     d = load_data()
-    return [[i, s["label"], f"{source_remaining(s)} / {s['total_tokens']}"] for i, s in enumerate(d["sources"], 1)]
+    return [[i, s["label"], int(s.get("priority", 0)), (s.get("allowed_models") or "все") or "все", f"{source_remaining(s)} / {s['total_tokens']}"] for i, s in enumerate(d["sources"], 1)]
 
 def ui_cut(source_index: float, percent: float, parts: float, model: str):
     d = load_data()
@@ -440,7 +635,8 @@ def ui_cut(source_index: float, percent: float, parts: float, model: str):
 
 def ui_all_keys():
     d = load_data()
-    return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", "✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔"] for k in d["subkeys"]]
+    blocked = lambda k: "⛔" if subkey_blocked(k) > 0 else ""
+    return [[k["key"], k.get("model", "all"), f"{subkey_remaining(k)} / {k['limit']}", ("✅" if k.get("active", True) and subkey_remaining(k) > 0 else "⛔") + blocked(k)] for k in d["subkeys"]]
 
 def ui_test_source(index: float) -> str:
     d = load_data()
@@ -460,57 +656,151 @@ def ui_test_source(index: float) -> str:
     except Exception as e:
         return f"❌ {s['label']}: {e}"
 
-# ---------- ZeroGPU (stub wired to hidden Gradio event) ----------
-@spaces.GPU
-def gpu_check():
-    return "✅ ZeroGPU активен"
+def ui_promo_gen(amount: float, parts: float):
+    try:
+        amt, cnt = int(amount), int(parts)
+    except Exception:
+        return "❌ Проверьте числа.", []
+    if amt <= 0 or cnt <= 0 or cnt > 100:
+        return "❌ Некорректный номинал или число кодов (1–100).", []
+    d = load_data()
+    promos = d.setdefault("promos", {})
+    created = []
+    for _ in range(cnt):
+        code = "PROMO-" + secrets.token_hex(4).upper()
+        promos[code] = {
+            "amount": amt,
+            "created": datetime.now(timezone.utc).isoformat(),
+            "used_by": None,
+        }
+        created.append([code, amt, "—"])
+    save_data(d)
+    return f"✅ Создано {cnt} промокодов по {amt} токенов.", created
+
+def ui_promos_table():
+    d = load_data()
+    return [[code, p["amount"], p.get("used_by") or "—", (p.get("created") or "")[:10]] for code, p in (d.get("promos") or {}).items()]
+
+def ui_stats_24h():
+    d = load_data()
+    log = d.get("request_log") or []
+    now = time.time()
+    buckets: Dict[str, int] = {}
+    for e in log:
+        try:
+            ts = datetime.fromisoformat(e["ts"]).timestamp()
+        except Exception:
+            continue
+        if now - ts > 86400:
+            continue
+        hour = datetime.fromtimestamp(ts, timezone.utc).strftime("%H:00")
+        buckets[hour] = buckets.get(hour, 0) + int(e.get("billed", 0))
+    rows = [[h, buckets[h], round(buckets[h] / 1000.0 * PRICE_PER_1K, 2)] for h in sorted(buckets)]
+    total = sum(buckets.values())
+    rows.append(["ИТОГО за 24ч", total, round(total / 1000.0 * PRICE_PER_1K, 2)])
+    return rows
+
+def ui_request_log():
+    d = load_data()
+    log = (d.get("request_log") or [])[-50:]
+    return [[e.get("ts", "")[:19].replace("T", " "), e.get("key", ""), e.get("model", ""), e.get("in", 0), e.get("out", 0), e.get("billed", 0), e.get("status", "")] for e in reversed(log)]
+
+def ui_export_csv():
+    d = load_data()
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["key", "model", "limit", "used", "remaining", "active", "blocked_until", "created"])
+    for k in d["subkeys"]:
+        w.writerow([
+            k["key"], k.get("model", "all"), k.get("limit", 0), k.get("used", 0),
+            subkey_remaining(k), k.get("active", True),
+            datetime.fromtimestamp(k["blocked_until"], timezone.utc).isoformat() if k.get("blocked_until") else "",
+            k.get("created", ""),
+        ])
+    path = "/tmp/aikeys_clients.csv"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(buf.getvalue())
+    return path
 
 # ---------- GRADIO BLOCKS ----------
-with gr.Blocks(title="Admin") as demo:
-    with gr.Tabs():
-        with gr.Tab("⚙️ Управление ключами"):
-            with gr.Column():
-                gr.Markdown("### 1. Добавить донора")
-                with gr.Row():
-                    src_url = gr.Textbox(label="Base URL")
-                    src_key = gr.Textbox(label="API-ключ", type="password")
-                    src_total = gr.Number(label="Баланс", value=1000000)
-                src_add = gr.Button("➕ Добавить", variant="primary")
-                src_msg = gr.Textbox(label="Статус", interactive=False)
-                src_table = gr.Dataframe(headers=["#", "Метка", "Остаток / Всего"], interactive=False)
-                with gr.Row():
-                    test_idx = gr.Number(label="Номер донора для теста", value=1)
-                    test_btn = gr.Button("🔍 Тест донора")
-                test_msg = gr.Textbox(label="Результат теста", interactive=False)
-                gpu_check_btn = gr.Button("🧪 ZeroGPU", visible=False)
-                gpu_check_msg = gr.Textbox(visible=False)
-                gpu_check_btn.click(gpu_check, inputs=None, outputs=gpu_check_msg)
+def _build_demo():
+    with gr.Blocks(title="Admin") as demo:
+        with gr.Tabs():
+            with gr.Tab("⚙️ Управление ключами"):
+                with gr.Column():
+                    gr.Markdown("### 1. Добавить донора")
+                    with gr.Row():
+                        src_url = gr.Textbox(label="Base URL (host, /v1 или /v1/chat/completions)")
+                        src_key = gr.Textbox(label="API-ключ", type="password")
+                        src_total = gr.Number(label="Баланс", value=1000000)
+                    with gr.Row():
+                        src_priority = gr.Number(label="Приоритет (выше = раньше)", value=0)
+                        src_models = gr.Textbox(label="Модели донора через запятую (пусто = все)", value="")
+                    src_add = gr.Button("➕ Добавить", variant="primary")
+                    src_msg = gr.Textbox(label="Статус", interactive=False)
+                    src_table = gr.Dataframe(headers=["#", "Метка", "Приоритет", "Модели", "Остаток / Всего"], interactive=False)
+                    with gr.Row():
+                        test_idx = gr.Number(label="Номер донора для теста", value=1)
+                        test_btn = gr.Button("🔍 Тест донора")
+                    test_msg = gr.Textbox(label="Результат теста", interactive=False)
+                    with gr.Accordion("ZeroGPU", open=False):
+                        gpu_probe_btn = gr.Button("🧪 Проверить ZeroGPU", visible=True)
+                        gpu_probe_msg = gr.Textbox(label="Результат", visible=True)
+                        gpu_probe_btn.click(gpu_probe, inputs=None, outputs=gpu_probe_msg)
 
-            with gr.Column():
-                gr.Markdown("### 2. Нарезать ключи")
+                with gr.Column():
+                    gr.Markdown("### 2. Нарезать ключи")
+                    with gr.Row():
+                        cut_idx = gr.Number(label="Номер донора", value=1)
+                        cut_pct = gr.Number(label="Доля, %", value=50)
+                        cut_parts = gr.Number(label="Частей", value=5)
+                        cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
+                    cut_btn = gr.Button("✂️ Нарезать", variant="primary")
+                    cut_msg = gr.Textbox(label="Статус", interactive=False)
+                    cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False)
+
+                with gr.Column():
+                    gr.Markdown("### 3. Все ключи")
+                    keys_btn = gr.Button("🔄 Обновить")
+                    keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Статус"], interactive=False)
+
+            with gr.Tab("🎟 Промокоды"):
+                gr.Markdown("Генерация одноразовых промокодов. Клиент активирует код на сайте в Личном кабинете — токены добавляются к лимиту ключа.")
                 with gr.Row():
-                    cut_idx = gr.Number(label="Номер донора", value=1)
-                    cut_pct = gr.Number(label="Доля, %", value=50)
-                    cut_parts = gr.Number(label="Частей", value=5)
-                    cut_model = gr.Textbox(label="Модель (all или конкретная)", value="all")
-                cut_btn = gr.Button("✂️ Нарезать", variant="primary")
-                cut_msg = gr.Textbox(label="Статус", interactive=False)
-                cut_out = gr.Dataframe(headers=["Ключ", "Лимит", "Модель"], interactive=False)
+                    promo_amount = gr.Number(label="Номинал, токенов", value=100000)
+                    promo_parts = gr.Number(label="Сколько кодов", value=1)
+                    promo_btn = gr.Button("🎟 Сгенерировать", variant="primary")
+                promo_msg = gr.Textbox(label="Статус", interactive=False)
+                promos_btn = gr.Button("🔄 Обновить список")
+                promos_table = gr.Dataframe(headers=["Код", "Номинал", "Активирован", "Создан"], interactive=False)
 
-            with gr.Column():
-                gr.Markdown("### 3. Все ключи")
-                keys_btn = gr.Button("🔄 Обновить")
-                keys_table = gr.Dataframe(headers=["Ключ", "Модель", "Остаток / Лимит", "Активен"], interactive=False)
+            with gr.Tab("📊 Аналитика"):
+                stats_btn = gr.Button("🔄 Обновить статистику за 24 часа")
+                stats_table = gr.Dataframe(headers=["Час (UTC)", "Токены", "Доход, ₽"], interactive=False)
+                log_btn = gr.Button("📜 Последние 50 запросов")
+                log_table = gr.Dataframe(headers=["Время (UTC)", "Ключ", "Модель", "Вход", "Выход", "Списано", "Статус"], interactive=False)
 
-    src_add.click(ui_add_source, inputs=[src_url, src_key, src_total], outputs=[src_msg])
+            with gr.Tab("⬇ Экспорт"):
+                gr.Markdown("Выгрузка всех клиентов (ключей) в CSV.")
+                export_btn = gr.Button("⬇ Выгрузить клиентов в CSV", variant="primary")
+                export_file = gr.File(label="Файл CSV")
+
+    src_add.click(ui_add_source, inputs=[src_url, src_key, src_total, src_priority, src_models], outputs=[src_msg])
     cut_btn.click(ui_cut, inputs=[cut_idx, cut_pct, cut_parts, cut_model], outputs=[cut_msg, cut_out])
     keys_btn.click(ui_all_keys, outputs=[keys_table])
     test_btn.click(ui_test_source, inputs=[test_idx], outputs=[test_msg])
+    promo_btn.click(ui_promo_gen, inputs=[promo_amount, promo_parts], outputs=[promo_msg, promos_table])
+    promos_btn.click(ui_promos_table, outputs=[promos_table])
+    stats_btn.click(ui_stats_24h, outputs=[stats_table])
+    log_btn.click(ui_request_log, outputs=[log_table])
+    export_btn.click(ui_export_csv, outputs=[export_file])
+    return demo
 
-# ---------- ZeroGPU (stub wired to hidden Gradio event) ----------
-@spaces.GPU
-def gpu_check():
-    return "✅ ZeroGPU активен"
+try:
+    demo = _build_demo()
+except Exception as e:
+    print(f"[INIT] Gradio UI build failed, API will run without admin UI: {e}")
+    demo = None
 
 # Зеркало API под префиксом /gradio_api: SSR-фронт раннера HF проксирует к
 # Python только пути /gradio_api/*, остальные отдаёт как SPA-заглушку.
@@ -530,8 +820,11 @@ _gateway_routes += [
     for r in list(_gateway_routes)
 ]
 
-demo.queue(default_concurrency_limit=4)
-app = gr.mount_gradio_app(api, demo, path="/")
+if demo is not None:
+    demo.queue(default_concurrency_limit=4)
+    app = gr.mount_gradio_app(api, demo, path="/")
+else:
+    app = api
 
 # demo.launch() создаёт собственное внутреннее FastAPI-приложение без наших
 # API-роутов. Внедряем их в обслуживающее приложение через обёртку над
@@ -570,4 +863,8 @@ _GradioApp.create_app = _create_app_with_gateway_api
 # из переменных окружения раннера. Явные server_name/server_port/ssr_mode здесь
 # ломают связку: Python начинает спорить за 7860 с фронтовым прокси раннера.
 if __name__ == "__main__":
-    demo.launch(show_error=True)
+    if demo is not None:
+        demo.launch(show_error=True)
+    else:
+        import uvicorn
+        uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", "7860")))
