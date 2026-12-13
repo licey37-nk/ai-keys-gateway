@@ -1,0 +1,31 @@
+name: Space diagnostics
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe Space runtime and API endpoints
+        run: |
+          {
+            echo "## Space diagnostics $(date -u +%FT%TZ)"
+            echo '### Runtime stage'
+            curl -s https://huggingface.co/api/spaces/radis-76/my-api-gateway \
+              | python3 -c 'import json,sys; d=json.load(sys.stdin); r=d.get("runtime",{}); print("stage:", r.get("stage")); print("error:", (r.get("errorMessage") or "")[:1500])'
+            BASE=https://radis-76-my-api-gateway.hf.space
+            echo '### GET /gradio_api/api/stats'
+            curl -s -o /tmp/stats.json -w 'http_code=%{http_code}\n' "$BASE/gradio_api/api/stats"
+            head -c 400 /tmp/stats.json; echo
+            echo '### GET /gradio_api/api/check?key=diag-probe-key (expect 401)'
+            curl -s -o /tmp/check.json -w 'http_code=%{http_code}\n' "$BASE/gradio_api/api/check?key=diag-probe-key"
+            head -c 400 /tmp/check.json; echo
+            echo '### OPTIONS preflight /gradio_api/api/check'
+            curl -s -o /dev/null -X OPTIONS "$BASE/gradio_api/api/check" \
+              -H 'Origin: https://licey37-nk.github.io' \
+              -H 'Access-Control-Request-Method: GET' \
+              -D - | grep -i -E '^(HTTP|access-control|allow)'
+          } >> "$GITHUB_STEP_SUMMARY" 2>&1
+          cat "$GITHUB_STEP_SUMMARY"
